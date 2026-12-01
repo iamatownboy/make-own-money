@@ -1,8 +1,8 @@
 {
- "date": "2026-11-27",
- "latest_session": "2026-11-27",
+ "date": "2026-11-30",
+ "latest_session": "2026-11-30",
  "stale": false,
- "generated_at": "2026-11-28 03:23:13",
+ "generated_at": "2026-12-01 10:00:13",
  "universe": 101,
  "universe_name": "ndx100",
  "liquid": 101,
@@ -10,33 +10,33 @@
   {
    "ticker": "QQQ",
    "name": "나스닥100",
-   "price": 650.99,
-   "chg_pct": 2.69,
-   "from_high_pct": -14.7,
+   "price": 658.15,
+   "chg_pct": 1.1,
+   "from_high_pct": -13.7,
    "status": null
   },
   {
    "ticker": "SMH",
    "name": "반도체",
-   "price": 440.06,
-   "chg_pct": 4.17,
-   "from_high_pct": -34.5,
+   "price": 449.22,
+   "chg_pct": 2.08,
+   "from_high_pct": -33.1,
    "status": null
   },
   {
    "ticker": "SPY",
    "name": "S&P 500",
-   "price": 728.32,
-   "chg_pct": 1.62,
-   "from_high_pct": -6.8,
+   "price": 732.92,
+   "chg_pct": 0.63,
+   "from_high_pct": -6.2,
    "status": null
   },
   {
    "ticker": "GLD",
    "name": "금",
-   "price": 334.4,
-   "chg_pct": 2.12,
-   "from_high_pct": -34.4,
+   "price": 332.15,
+   "chg_pct": -0.67,
+   "from_high_pct": -34.8,
    "status": null
   }
  ],
@@ -48,13 +48,13 @@
    "name": "ASML Holding N.V.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 1325.8199,
+   "price": 1316.13,
    "L": 1168.8357274611915,
    "H": 1994.745152515441,
    "L_date": "2026-01-09",
    "H_date": "2026-07-02",
    "entry_date": "2026-11-20",
-   "retrace": 0.81,
+   "retrace": 0.822,
    "swing_pct": 70.7,
    "buy_high": 1345.5803,
    "buy_low": 1262.9894,
@@ -63,11 +63,11 @@
    "t2": 1614.9226,
    "t3": 1832.1811,
    "t4": 2230.2352,
-   "stop_pct": -11.8,
+   "stop_pct": -11.2,
    "position": "구간 안",
-   "t1_pct": 19.3,
+   "t1_pct": 20.2,
    "signals": [
-    "반전 캔들"
+    "RSI 상승 다이버전스"
    ],
    "base_rate": {
     "hit": 48.1,
@@ -75,7 +75,44 @@
     "n": 801
    },
    "earnings_date": "2027-01-27",
-   "earnings_days": 61,
+   "earnings_days": 58,
+   "earnings_soon": false
+  },
+  {
+   "id": "WDAY|1d|2026-08-06|2026-08-13",
+   "ticker": "WDAY",
+   "name": "Workday, Inc.",
+   "tf": "1d",
+   "tf_label": "일봉",
+   "price": 177.6,
+   "L": 163.0500030517578,
+   "H": 227.49000549316406,
+   "L_date": "2026-08-06",
+   "H_date": "2026-08-13",
+   "entry_date": "2026-11-18",
+   "retrace": 0.774,
+   "swing_pct": 39.5,
+   "buy_high": 176.8402,
+   "buy_low": 170.3962,
+   "stop": 163.05,
+   "t1": 195.27,
+   "t2": 199.91,
+   "t3": 215.6858,
+   "t4": 244.5896,
+   "stop_pct": -8.2,
+   "position": "구간 위",
+   "t1_pct": 9.9,
+   "signals": [
+    "200일선 위",
+    "반전 캔들"
+   ],
+   "base_rate": {
+    "hit": 46.0,
+    "random": 39.4,
+    "n": 1959
+   },
+   "earnings_date": "2027-02-23",
+   "earnings_days": 85,
    "earnings_soon": false
   }
  ],
@@ -85,44 +122,35 @@
    "name": "DoorDash, Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 167.9,
+   "price": 168.12,
    "buy_high": 163.743,
-   "distance_pct": 2.5
+   "distance_pct": 2.7
   },
   {
    "ticker": "CDNS",
    "name": "Cadence Design Systems, Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 303.91,
+   "price": 306.92,
    "buy_high": 295.6932,
-   "distance_pct": 2.8
-  },
-  {
-   "ticker": "WDAY",
-   "name": "Workday, Inc.",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 181.93,
-   "buy_high": 176.8402,
-   "distance_pct": 2.9
+   "distance_pct": 3.8
   }
  ],
  "summary": {
   "total": 137,
-  "hit": 39,
+  "hit": 40,
   "stop": 80,
-  "open": 18,
-  "hit_rate": 32.8,
-  "decided": 119,
+  "open": 17,
+  "hit_rate": 33.3,
+  "decided": 120,
   "avg_ret": -3.21,
   "avg_excess": -0.64,
   "finished": 94,
   "by_tf": {
    "1d": {
     "total": 96,
-    "decided": 87,
-    "hit_rate": 37.9
+    "decided": 88,
+    "hit_rate": 38.6
    },
    "1w": {
     "total": 41,
@@ -132,32 +160,32 @@
   },
   "baseline": {
    "total": 411,
-   "decided": 352,
-   "hit": 89,
-   "stop": 263,
-   "hit_rate": 25.3
+   "decided": 356,
+   "hit": 91,
+   "stop": 265,
+   "hit_rate": 25.6
   },
   "baseline_matched": {
-   "decided": 319,
-   "hit": 80,
-   "stop": 239,
-   "hit_rate": 25.1
+   "decided": 324,
+   "hit": 82,
+   "stop": 242,
+   "hit_rate": 25.3
   },
   "current": {
    "total": 41,
-   "hit": 7,
+   "hit": 8,
    "stop": 28,
-   "open": 6,
-   "hit_rate": 20.0,
-   "decided": 35,
+   "open": 5,
+   "hit_rate": 22.2,
+   "decided": 36,
    "avg_ret": -7.66,
    "avg_excess": -4.75,
    "finished": 29,
    "by_tf": {
     "1d": {
      "total": 27,
-     "decided": 24,
-     "hit_rate": 29.2
+     "decided": 25,
+     "hit_rate": 32.0
     },
     "1w": {
      "total": 14,
@@ -167,18 +195,18 @@
    },
    "baseline": {
     "total": 123,
-    "decided": 97,
-    "hit": 12,
+    "decided": 99,
+    "hit": 14,
     "stop": 85,
-    "hit_rate": 12.4
+    "hit_rate": 14.1
    },
    "baseline_matched": {
-    "decided": 87,
-    "hit": 12,
-    "stop": 75,
-    "hit_rate": 13.8
+    "decided": 92,
+    "hit": 14,
+    "stop": 78,
+    "hit_rate": 15.2
    }
   }
  },
- "elapsed_sec": 13.5
+ "elapsed_sec": 15.1
 }

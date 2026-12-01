@@ -341,7 +341,6 @@ BCAL,California BanCorp
 BCAX,Bicara Therapeutics Inc.
 BCBP,"BCB Bancorp, Inc. (NJ)"
 BCCQ,Bleichroeder Acquisition Corp. III
-BCDA,"BioCardia, Inc."
 BCG,"Binah Capital Group, Inc."
 BCIC,BCP Investment Corporation
 BCML,BayCom Corp
@@ -675,6 +674,7 @@ COLM,Columbia Sportswear Company
 COO,"The Cooper Companies, Inc."
 CORT,Corcept Therapeutics Incorporated
 CORZ,"Core Scientific, Inc."
+COSM,Cosmos Health Inc.
 COST,Costco Wholesale Corporation
 COYA,"Coya Therapeutics, Inc."
 CPB,The Campbell's Company
@@ -691,7 +691,6 @@ CRAI,"CRA International,Inc."
 CRAN,Crane Harbor Acquisition Corp. II
 CRAQ,Cal Redwood Acquisition Corp.
 CRBP,"Corbus Pharmaceuticals Holdings, Inc."
-CRBU,"Caribou Biosciences, Inc."
 CRCT,"Cricut, Inc."
 CRDF,"Cardiff Oncology, Inc."
 CRDL,Cardiol Therapeutics Inc.
@@ -717,7 +716,6 @@ CRVS,"Corvus Pharmaceuticals, Inc."
 CRWD,"CrowdStrike Holdings, Inc."
 CRWS,"Crown Crafts, Inc."
 CRWV,"CoreWeave, Inc."
-CSAI,"Cloudastructure, Inc."
 CSBR,"Champions Oncology, Inc."
 CSCO,"Cisco Systems, Inc."
 CSGP,"CoStar Group, Inc."
@@ -836,7 +834,6 @@ DRMA,"Dermata Therapeutics, Inc."
 DRS,"Leonardo DRS, Inc."
 DRTS,Alpha Tau Medical Ltd.
 DRUG,Bright Minds Biosciences Inc.
-DRVN,Driven Brands Holdings Inc.
 DSAC,Daedalus Special Acquisition Corp.
 DSC,DSC Holdings Ltd.
 DSGN,"Design Therapeutics, Inc."
@@ -946,7 +943,6 @@ ETON,"Eton Pharmaceuticals, Inc."
 ETOR,eToro Group Ltd.
 ETRA,"Electra Therapeutics, Inc."
 ETS,Elite Express Holding Inc.
-EU,enCore Energy Corp.
 EUDA,Euda Health Holdings Limited
 EVAX,Evaxion A/S
 EVCM,EverCommerce Inc.
@@ -1220,7 +1216,6 @@ GRVY,"GRAVITY Co., Ltd."
 GRWG,GrowGeneration Corp.
 GSAT,"Globalstar, Inc."
 GSBC,"Great Southern Bancorp, Inc."
-GSHD,"Goosehead Insurance, Inc."
 GSHR,Gesher Acquisition Corp. II
 GSIT,"GSI Technology, Inc."
 GSIW,Garden Stage Limited
@@ -1356,7 +1351,6 @@ ICG,Intchains Group Limited
 ICHR,Ichor Holdings
 ICLR,ICON plc
 ICON,Icon Energy Corp.
-ICU,SeaStar Medical Holding Corporation
 ICUI,"ICU Medical, Inc."
 IDAC,Iron Dome Acquisition I Corp.
 IDAI,T Stamp Inc.
@@ -1475,7 +1469,6 @@ IVF,"INVO Fertility, Inc."
 IXHL,Incannex Healthcare Inc.
 IZEA,"IZEA Worldwide, Inc."
 JACK,Jack In The Box Inc.
-JAGX,"Jaguar Health, Inc."
 JAKK,"JAKKS Pacific, Inc."
 JANX,"Janux Therapeutics, Inc."
 JATT,JATT II Acquisition Corp
@@ -2067,7 +2060,7 @@ OPAL,OPAL Fuels Inc.
 OPBK,OP Bancorp
 OPCH,"Option Care Health, Inc."
 OPEN,Opendoor Technologies Inc
-OPHI,CollPlant Biotechnologies Ltd.
+OPHI,OptiPhi Computing Ltd.
 OPK,"Opko Health, Inc."
 OPRA,Opera Limited
 OPRT,Oportun Financial Corporation
@@ -2075,7 +2068,6 @@ OPRX,OptimizeRx Corporation
 OPTH,Optimi Health Corp.
 OPTX,"Syntec Optics Holdings, Inc."
 OPXS,"Optex Systems Holdings, Inc."
-ORBS,Eightco Holdings Inc.
 ORGO,Organogenesis Holdings Inc.
 ORIC,"Oric Pharmaceuticals, Inc."
 ORIO,Orion Digital Corp.
@@ -2268,11 +2260,9 @@ PTON,"Peloton Interactive, Inc."
 PTOR,Praetorian Acquisition Corp.
 PTRN,Pattern Group Inc.
 PUBM,"PubMatic, Inc."
-PULM,"Pulmatrix, Inc."
 PURR,Hyperliquid Strategies Inc
 PUSA,Powerus Corporation
 PVLA,"Palvella Therapeutics, Inc."
-PWCM,"PowerCompute, Inc."
 PWP,Perella Weinberg Partners
 PWRL,Powerlaw Corp.
 PXLW,"Pixelworks, Inc."
@@ -2551,6 +2541,7 @@ SLN,Silence Therapeutics Plc
 SLNG,"Stabilis Solutions, Inc."
 SLRC,SLR Investment Corp.
 SLS,"SELLAS Life Sciences Group, Inc."
+SLSN,"Solesence, Inc."
 SMBC,"Southern Missouri Bancorp, Inc."
 SMCI,"Super Micro Computer, Inc."
 SMID,Smith-Midland Corporation
@@ -2802,7 +2793,6 @@ TTMI,"TTM Technologies, Inc."
 TTRX,Turn Therapeutics Inc.
 TTWO,"Take-Two Interactive Software, Inc."
 TULP,"Bloomia Holdings, Inc."
-TURB,"Turbo Energy, S.A."
 TUSK,"Mammoth Energy Services, Inc."
 TVA,Texas Ventures Acquisition III Corp
 TVAI,Thayer Ventures Acquisition Corporation II
@@ -2850,6 +2840,7 @@ UPBD,"Upbound Group, Inc."
 UPC,Universe Pharmaceuticals Inc
 UPST,"Upstart Holdings, Inc."
 UPWK,Upwork Inc.
+UPXI,"Upexi, Inc."
 URBN,"Urban Outfitters, Inc."
 URGN,UroGen Pharma Ltd.
 UROY,Uranium Royalty Corp.
