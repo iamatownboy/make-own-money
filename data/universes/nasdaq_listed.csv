@@ -89,6 +89,7 @@ AGMB,AgomAb Therapeutics NV
 AGNC,AGNC Investment Corp.
 AGNT,"AGNT, Inc."
 AGPU,Axe Compute Inc.
+AGXI,"Ace Green Holdings, Inc."
 AGYS,"Agilysys, Inc."
 AHCO,AdaptHealth Corp.
 AHG,Akso Health Group
@@ -455,7 +456,6 @@ BSY,"Bentley Systems, Incorporated"
 BTBD,"BT Brands, Inc."
 BTBT,"Bit Digital, Inc."
 BTCS,BTCS Inc.
-BTCT,BTC Digital Ltd.
 BTDR,Bitdeer Technologies Group
 BTLN,"Brightline Interactive, Inc."
 BTMD,Biote Corp.
@@ -701,7 +701,6 @@ CREX,"Creative Realities, Inc."
 CRMD,CorMedix Inc.
 CRML,Critical Metals Corp.
 CRMN,Skyline Builders Group Holding Limited
-CRMT,"America's Car-Mart, Inc."
 CRNC,Cerence Inc.
 CRNT,Ceragon Networks Ltd.
 CRON,Cronos Group Inc.
@@ -830,14 +829,12 @@ DPZ,Domino's Pizza Inc
 DRH,Diamondrock Hospitality Company
 DRIO,DarioHealth Corp.
 DRK,DarkHorse Technologies Inc.
-DRMA,"Dermata Therapeutics, Inc."
 DRS,"Leonardo DRS, Inc."
 DRTS,Alpha Tau Medical Ltd.
 DRUG,Bright Minds Biosciences Inc.
 DSAC,Daedalus Special Acquisition Corp.
 DSC,DSC Holdings Ltd.
 DSGN,"Design Therapeutics, Inc."
-DSGR,"Distribution Solutions Group, Inc."
 DSGX,The Descartes Systems Group Inc.
 DSP,Viant Technology Inc.
 DSWL,"Deswell Industries, Inc."
@@ -982,7 +979,6 @@ FBGL,FBS Global Limited
 FBIO,"Fortress Biotech, Inc."
 FBIZ,"First Business Financial Services, Inc."
 FBLA,"FB Bancorp, Inc."
-FBLG,"FibroBiologics, Inc."
 FBNC,First Bancorp
 FBYD,"Falcon's Beyond Global, Inc."
 FCAP,"First Capital, Inc."
@@ -1126,6 +1122,7 @@ GASS,"StealthGas, Inc."
 GBC,"Georgia Banking Company, Inc."
 GBDC,"Golub Capital BDC, Inc."
 GBFH,GBank Financial Holdings Inc.
+GBLI,"Global Indemnity Group, LLC"
 GCBC,"Greene Bancorp, Inc."
 GCGR,General Catalyst Global Resilience Merger Corp.
 GCL,GCL Global Holdings Ltd
@@ -1261,7 +1258,6 @@ HCMA,HCM III Acquisition Corp.
 HCSG,"Healthcare Services Group, Inc."
 HCWB,HCW Biologics Inc.
 HDL,SUPER HI INTERNATIONAL HOLDING LTD.
-HDRN,"Hadron Energy, Inc."
 HDSN,"Hudson Technologies, Inc."
 HELE,Helen of Troy Limited
 HELP,Helus Pharma Inc.
@@ -1274,6 +1270,7 @@ HFWA,Heritage Financial Corporation
 HGBL,Heritage Global Inc.
 HHS,"Harte Hanks, Inc."
 HIFS,Hingham Institution for Savings
+HIHO,Highway Holdings Limited
 HIMX,"Himax Technologies, Inc."
 HIND,"Vyome Holdings, Inc."
 HITI,High Tide Inc.
@@ -1455,6 +1452,7 @@ IRTC,"iRhythm Holdings, Inc."
 IRWD,"Ironwood Pharmaceuticals, Inc."
 ISBA,Isabella Bank Corporation
 ISNR,Snow Rothschild Acquisition Corp.
+ISPC,iSpecimen Inc.
 ISPR,Ispire Technology Inc.
 ISRG,"Intuitive Surgical, Inc."
 ISTR,Investar Holding Corporation
@@ -1507,6 +1505,7 @@ JYD,Jayud Global Logistics Limited
 JYNT,The Joint Corp.
 JZ,Jianzhi Education Technology Group Company Limited
 JZXN,"Jiuzi Holdings, Inc."
+KALA,"KALA BIO, Inc."
 KALU,Kaiser Aluminum Corporation
 KARD,"Kardigan, Inc."
 KARO,Karooooo Ltd.
@@ -1924,6 +1923,7 @@ NKLR,Terra Innovatum Global N.V.
 NKSH,"National Bankshares, Inc."
 NKTR,Nektar Therapeutics
 NKTX,"Nkarta, Inc."
+NLST,"Netlist, Inc."
 NMAD,"Nomad Power Solutions, Inc."
 NMFC,New Mountain Finance Corporation
 NMIH,NMI Holdings Inc
@@ -2182,7 +2182,6 @@ PLBY,"Playboy, Inc."
 PLCI,Pelican Acquisition II Corporation
 PLMR,"Palomar Holdings, Inc."
 PLPC,Preformed Line Products Company
-PLRX,"Pliant Therapeutics, Inc."
 PLRZ,Polyrizon Ltd.
 PLSE,"Pulse Biosciences, Inc"
 PLSM,Pulsenmore Ltd.
@@ -2193,7 +2192,9 @@ PLUS,ePlus inc.
 PLUT,Plutus Financial Group Limited
 PLXS,Plexus Corp.
 PLYX,"Polaryx Therapeutics, Inc."
+PMA,PMA Graphene Technology Group Inc.
 PMAX,Powell Max Limited
+PMCB,"PharmaCyte  Biotech, Inc."
 PMN,ProMIS Neurosciences Inc.
 PMTR,Perimeter Acquisition Corp. I
 PMTS,CPI Card Group Inc.
@@ -2245,7 +2246,6 @@ PSHG,Performance Shipping Inc.
 PSIG,PS International Group Ltd.
 PSIX,"Power Solutions International, Inc."
 PSMT,"PriceSmart, Inc."
-PSNL,"Personalis, Inc."
 PSNY,Polestar Automotive Holding UK Limited
 PSNYW,Polestar Automotive Holding UK Limited
 PSQL,Pasqal Holding SA
@@ -2305,6 +2305,7 @@ QVCG,"QVC Group, Inc."
 QXL,Quantum X Labs Inc.
 RACC,Research Alliance Corporation III
 RACD,Research Alliance Corporation IV
+RACV,Research Alliance Corporation V
 RADX,Radiopharm Theranostics Limited
 RAIL,"Freightcar America, Inc."
 RAND,Rand Capital Corporation
@@ -2377,6 +2378,7 @@ RML,Resolution Minerals Ltd
 RMNI,"Rimini Street, Inc."
 RMR,The RMR Group Inc.
 RMTI,"Rockwell Medical, Inc."
+RMTX,"Remix Therapeutics, Inc."
 RNA,"Atrium Therapeutics, Inc."
 RNAC,"Cartesian Therapeutics, Inc."
 RNAQ,Rainier Acquisition Corporation
@@ -2385,6 +2387,7 @@ RNGT,Range Capital Acquisition Corp II
 RNTZ,Rantizo
 RNW,ReNew Energy Global plc
 RNXT,"RenovoRx, Inc."
+ROAD,"Construction Partners, Inc."
 ROC,Rank One Computing Corporation
 ROCK,"Gibraltar Industries, Inc."
 ROIV,Roivant Sciences Ltd.
@@ -3016,6 +3019,7 @@ XBIT,XBiotech Inc.
 XBP,"XBP Global Holdings, Inc."
 XCBE,X3 Acquisition Corp. Ltd.
 XCH,XCHG Limited
+XCUR,"Exicure, Inc."
 XE,"X-Energy, Inc."
 XEL,Xcel Energy Inc.
 XENE,Xenon Pharmaceuticals Inc.
