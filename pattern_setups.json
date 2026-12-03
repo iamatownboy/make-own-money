@@ -1,8 +1,8 @@
 {
- "date": "2026-12-02",
- "latest_session": "2026-12-02",
+ "date": "2026-12-03",
+ "latest_session": "2026-12-03",
  "stale": false,
- "generated_at": "2026-12-02 16:53:58",
+ "generated_at": "2026-12-03 21:02:56",
  "universe": 101,
  "universe_name": "ndx100",
  "liquid": 101,
@@ -10,33 +10,33 @@
   {
    "ticker": "QQQ",
    "name": "나스닥100",
-   "price": 666.39,
-   "chg_pct": -0.54,
-   "from_high_pct": -12.6,
+   "price": 672.16,
+   "chg_pct": 0.89,
+   "from_high_pct": -11.9,
    "status": null
   },
   {
    "ticker": "SMH",
    "name": "반도체",
-   "price": 456.55,
-   "chg_pct": -2.26,
-   "from_high_pct": -32.0,
+   "price": 469.17,
+   "chg_pct": 3.02,
+   "from_high_pct": -30.2,
    "status": null
   },
   {
    "ticker": "SPY",
    "name": "S&P 500",
-   "price": 739.24,
-   "chg_pct": 0.03,
+   "price": 739.27,
+   "chg_pct": 0.06,
    "from_high_pct": -5.4,
    "status": null
   },
   {
    "ticker": "GLD",
    "name": "금",
-   "price": 333.88,
-   "chg_pct": 0.99,
-   "from_high_pct": -34.5,
+   "price": 342.7,
+   "chg_pct": 2.17,
+   "from_high_pct": -32.8,
    "status": null
   }
  ],
@@ -48,27 +48,26 @@
    "name": "ASML Holding N.V.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 1312.45,
-   "L": 1168.8356072633433,
-   "H": 1994.745275231253,
+   "price": 1368.22,
+   "L": 1168.8357274611915,
+   "H": 1994.745152515441,
    "L_date": "2026-01-09",
    "H_date": "2026-07-02",
    "entry_date": "2026-11-20",
-   "retrace": 0.826,
+   "retrace": 0.759,
    "swing_pct": 70.7,
    "buy_high": 1345.5803,
-   "buy_low": 1262.9893,
-   "stop": 1168.8356,
+   "buy_low": 1262.9894,
+   "stop": 1168.8357,
    "t1": 1581.7904,
    "t2": 1614.9226,
-   "t3": 1832.1812,
-   "t4": 2230.2353,
-   "stop_pct": -10.9,
-   "position": "구간 안",
-   "t1_pct": 20.5,
+   "t3": 1832.1811,
+   "t4": 2230.2352,
+   "stop_pct": -14.6,
+   "position": "구간 위",
+   "t1_pct": 15.6,
    "signals": [
-    "RSI 상승 다이버전스",
-    "반전 캔들"
+    "RSI 상승 다이버전스"
    ],
    "base_rate": {
     "hit": 48.1,
@@ -76,7 +75,7 @@
     "n": 801
    },
    "earnings_date": "2027-01-27",
-   "earnings_days": 56,
+   "earnings_days": 55,
    "earnings_soon": false
   },
   {
@@ -85,24 +84,24 @@
    "name": "Workday, Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 175.56,
+   "price": 170.55,
    "L": 163.0500030517578,
    "H": 227.49000549316406,
    "L_date": "2026-08-06",
    "H_date": "2026-08-13",
    "entry_date": "2026-11-18",
-   "retrace": 0.806,
+   "retrace": 0.884,
    "swing_pct": 39.5,
    "buy_high": 176.8402,
    "buy_low": 170.3962,
    "stop": 163.05,
    "t1": 195.27,
-   "t2": 198.67,
-   "t3": 215.155,
-   "t4": 245.3584,
-   "stop_pct": -7.1,
+   "t2": 196.745,
+   "t3": 214.3311,
+   "t4": 246.5519,
+   "stop_pct": -4.4,
    "position": "구간 안",
-   "t1_pct": 11.2,
+   "t1_pct": 14.5,
    "signals": [
     "200일선 위",
     "반전 캔들"
@@ -113,28 +112,37 @@
     "n": 1959
    },
    "earnings_date": "2027-02-23",
-   "earnings_days": 83,
+   "earnings_days": 82,
    "earnings_soon": false
   }
  ],
  "watch": [
   {
-   "ticker": "QCOM",
-   "name": "QUALCOMM Incorporated",
+   "ticker": "ADBE",
+   "name": "Adobe Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 168.35,
-   "buy_high": 157.9678,
-   "distance_pct": 6.6
+   "price": 217.81,
+   "buy_high": 212.4637,
+   "distance_pct": 2.5
+  },
+  {
+   "ticker": "ADBE",
+   "name": "Adobe Inc.",
+   "tf": "1d",
+   "tf_label": "일봉",
+   "price": 217.81,
+   "buy_high": 212.4637,
+   "distance_pct": 2.5
   },
   {
    "ticker": "CDNS",
    "name": "Cadence Design Systems, Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 305.62,
+   "price": 306.2,
    "buy_high": 295.6932,
-   "distance_pct": 3.4
+   "distance_pct": 3.6
   }
  ],
  "summary": {
@@ -161,16 +169,16 @@
   },
   "baseline": {
    "total": 411,
-   "decided": 361,
-   "hit": 94,
+   "decided": 363,
+   "hit": 96,
    "stop": 267,
-   "hit_rate": 26.0
+   "hit_rate": 26.4
   },
   "baseline_matched": {
-   "decided": 329,
-   "hit": 85,
+   "decided": 331,
+   "hit": 87,
    "stop": 244,
-   "hit_rate": 25.8
+   "hit_rate": 26.3
   },
   "current": {
    "total": 41,
@@ -196,18 +204,18 @@
    },
    "baseline": {
     "total": 123,
-    "decided": 103,
-    "hit": 16,
+    "decided": 105,
+    "hit": 18,
     "stop": 87,
-    "hit_rate": 15.5
+    "hit_rate": 17.1
    },
    "baseline_matched": {
-    "decided": 96,
-    "hit": 16,
+    "decided": 98,
+    "hit": 18,
     "stop": 80,
-    "hit_rate": 16.7
+    "hit_rate": 18.4
    }
   }
  },
- "elapsed_sec": 14.1
+ "elapsed_sec": 13.6
 }
