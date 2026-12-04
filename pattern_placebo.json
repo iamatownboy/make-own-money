@@ -6325,7 +6325,7 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.021555977943040316,
+   "ret": 0.021574978512073795,
    "bench_ret": -0.11113467033308067,
    "days": 42,
    "event_date": null,
@@ -7369,12 +7369,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.08464807516747275,
+   "ret": 0.09067095190565655,
    "bench_ret": -0.013111414583717784,
    "days": 22,
    "event_date": null,
    "last_date": "2026-12-03",
-   "entry_price": 155.83856427643423
+   "entry_price": 154.97799632782193
   }
  },
  {
@@ -7852,7 +7852,7 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.2322155563454853,
+   "ret": 0.2322258347697379,
    "bench_ret": 0.03880687091458035,
    "days": 19,
    "event_date": "2026-11-19",
@@ -7936,7 +7936,7 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.435119380302432,
+   "ret": 0.43526489356537734,
    "bench_ret": 0.02315238702318001,
    "days": 11,
    "event_date": "2026-11-30",
@@ -8251,7 +8251,7 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.2816211389831076,
+   "ret": 0.28164096056712307,
    "bench_ret": 0.10470861970469003,
    "days": 8,
    "event_date": "2026-12-03",
@@ -8377,7 +8377,7 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.04171737120148,
+   "ret": 0.04172469331383488,
    "bench_ret": 0.10470861970469003,
    "days": 8,
    "event_date": null,
@@ -8419,12 +8419,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.14275410841471037,
+   "ret": 0.14808069097483356,
    "bench_ret": 0.10470861970469003,
    "days": 8,
    "event_date": "2026-11-27",
    "last_date": "2026-12-03",
-   "entry_price": 149.94000244140625
+   "entry_price": 149.11199951171875
   }
  },
  {
@@ -8440,7 +8440,7 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.2816211389831076,
+   "ret": 0.28164096056712307,
    "bench_ret": 0.10470861970469003,
    "days": 8,
    "event_date": "2026-12-03",

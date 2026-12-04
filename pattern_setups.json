@@ -2,7 +2,7 @@
  "date": "2026-12-03",
  "latest_session": "2026-12-03",
  "stale": false,
- "generated_at": "2026-12-03 21:02:56",
+ "generated_at": "2026-12-04 10:43:05",
  "universe": 101,
  "universe_name": "ndx100",
  "liquid": 101,
@@ -26,17 +26,17 @@
   {
    "ticker": "SPY",
    "name": "S&P 500",
-   "price": 739.27,
-   "chg_pct": 0.06,
+   "price": 739.18,
+   "chg_pct": 0.04,
    "from_high_pct": -5.4,
    "status": null
   },
   {
    "ticker": "GLD",
    "name": "금",
-   "price": 342.7,
-   "chg_pct": 2.17,
-   "from_high_pct": -32.8,
+   "price": 342.82,
+   "chg_pct": 2.21,
+   "from_high_pct": -32.7,
    "status": null
   }
  ],
@@ -49,20 +49,20 @@
    "tf": "1w",
    "tf_label": "주봉",
    "price": 1368.22,
-   "L": 1168.8357274611915,
-   "H": 1994.745152515441,
+   "L": 1168.8354870654953,
+   "H": 1994.745275231253,
    "L_date": "2026-01-09",
    "H_date": "2026-07-02",
    "entry_date": "2026-11-20",
    "retrace": 0.759,
    "swing_pct": 70.7,
-   "buy_high": 1345.5803,
-   "buy_low": 1262.9894,
-   "stop": 1168.8357,
+   "buy_high": 1345.5802,
+   "buy_low": 1262.9892,
+   "stop": 1168.8355,
    "t1": 1581.7904,
    "t2": 1614.9226,
-   "t3": 1832.1811,
-   "t4": 2230.2352,
+   "t3": 1832.1812,
+   "t4": 2230.2353,
    "stop_pct": -14.6,
    "position": "구간 위",
    "t1_pct": 15.6,
@@ -217,5 +217,5 @@
    }
   }
  },
- "elapsed_sec": 13.6
+ "elapsed_sec": 17.0
 }
