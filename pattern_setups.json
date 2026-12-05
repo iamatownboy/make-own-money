@@ -1,8 +1,8 @@
 {
- "date": "2026-12-03",
- "latest_session": "2026-12-03",
+ "date": "2026-12-04",
+ "latest_session": "2026-12-04",
  "stale": false,
- "generated_at": "2026-12-04 10:43:05",
+ "generated_at": "2026-12-05 02:58:14",
  "universe": 101,
  "universe_name": "ndx100",
  "liquid": 101,
@@ -10,33 +10,33 @@
   {
    "ticker": "QQQ",
    "name": "나스닥100",
-   "price": 672.16,
-   "chg_pct": 0.89,
-   "from_high_pct": -11.9,
+   "price": 654.41,
+   "chg_pct": -2.64,
+   "from_high_pct": -14.2,
    "status": null
   },
   {
    "ticker": "SMH",
    "name": "반도체",
-   "price": 469.17,
-   "chg_pct": 3.02,
-   "from_high_pct": -30.2,
+   "price": 440.79,
+   "chg_pct": -6.05,
+   "from_high_pct": -34.4,
    "status": null
   },
   {
    "ticker": "SPY",
    "name": "S&P 500",
-   "price": 739.18,
-   "chg_pct": 0.04,
-   "from_high_pct": -5.4,
+   "price": 728.08,
+   "chg_pct": -1.5,
+   "from_high_pct": -6.8,
    "status": null
   },
   {
    "ticker": "GLD",
    "name": "금",
-   "price": 342.82,
-   "chg_pct": 2.21,
-   "from_high_pct": -32.7,
+   "price": 346.91,
+   "chg_pct": 1.19,
+   "from_high_pct": -31.9,
    "status": null
   }
  ],
@@ -48,71 +48,32 @@
    "name": "ASML Holding N.V.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 1368.22,
-   "L": 1168.8354870654953,
+   "price": 1323.35,
+   "L": 1168.8356072633433,
    "H": 1994.745275231253,
    "L_date": "2026-01-09",
    "H_date": "2026-07-02",
    "entry_date": "2026-11-20",
-   "retrace": 0.759,
+   "retrace": 0.813,
    "swing_pct": 70.7,
-   "buy_high": 1345.5802,
-   "buy_low": 1262.9892,
-   "stop": 1168.8355,
+   "buy_high": 1345.5803,
+   "buy_low": 1262.9893,
+   "stop": 1168.8356,
    "t1": 1581.7904,
    "t2": 1614.9226,
    "t3": 1832.1812,
    "t4": 2230.2353,
-   "stop_pct": -14.6,
-   "position": "구간 위",
-   "t1_pct": 15.6,
-   "signals": [
-    "RSI 상승 다이버전스"
-   ],
+   "stop_pct": -11.7,
+   "position": "구간 안",
+   "t1_pct": 19.5,
+   "signals": [],
    "base_rate": {
     "hit": 48.1,
     "random": 38.0,
     "n": 801
    },
    "earnings_date": "2027-01-27",
-   "earnings_days": 55,
-   "earnings_soon": false
-  },
-  {
-   "id": "WDAY|1d|2026-08-06|2026-08-13",
-   "ticker": "WDAY",
-   "name": "Workday, Inc.",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 170.55,
-   "L": 163.0500030517578,
-   "H": 227.49000549316406,
-   "L_date": "2026-08-06",
-   "H_date": "2026-08-13",
-   "entry_date": "2026-11-18",
-   "retrace": 0.884,
-   "swing_pct": 39.5,
-   "buy_high": 176.8402,
-   "buy_low": 170.3962,
-   "stop": 163.05,
-   "t1": 195.27,
-   "t2": 196.745,
-   "t3": 214.3311,
-   "t4": 246.5519,
-   "stop_pct": -4.4,
-   "position": "구간 안",
-   "t1_pct": 14.5,
-   "signals": [
-    "200일선 위",
-    "반전 캔들"
-   ],
-   "base_rate": {
-    "hit": 46.0,
-    "random": 39.4,
-    "n": 1959
-   },
-   "earnings_date": "2027-02-23",
-   "earnings_days": 82,
+   "earnings_days": 54,
    "earnings_soon": false
   }
  ],
@@ -122,27 +83,72 @@
    "name": "Adobe Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 217.81,
+   "price": 218.6,
    "buy_high": 212.4637,
-   "distance_pct": 2.5
+   "distance_pct": 2.9
+  },
+  {
+   "ticker": "QCOM",
+   "name": "QUALCOMM Incorporated",
+   "tf": "1w",
+   "tf_label": "주봉",
+   "price": 161.97,
+   "buy_high": 157.0955,
+   "distance_pct": 3.1
+  },
+  {
+   "ticker": "DASH",
+   "name": "DoorDash, Inc.",
+   "tf": "1w",
+   "tf_label": "주봉",
+   "price": 171.39,
+   "buy_high": 163.743,
+   "distance_pct": 4.7
+  },
+  {
+   "ticker": "NFLX",
+   "name": "Netflix, Inc.",
+   "tf": "1w",
+   "tf_label": "주봉",
+   "price": 57.98,
+   "buy_high": 50.1906,
+   "distance_pct": 15.5
+  },
+  {
+   "ticker": "INTU",
+   "name": "Intuit Inc.",
+   "tf": "1d",
+   "tf_label": "일봉",
+   "price": 276.65,
+   "buy_high": 276.3843,
+   "distance_pct": 0.1
+  },
+  {
+   "ticker": "CEG",
+   "name": "Constellation Energy Corporation",
+   "tf": "1d",
+   "tf_label": "일봉",
+   "price": 248.05,
+   "buy_high": 245.3501,
+   "distance_pct": 1.1
   },
   {
    "ticker": "ADBE",
    "name": "Adobe Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 217.81,
+   "price": 218.6,
    "buy_high": 212.4637,
-   "distance_pct": 2.5
+   "distance_pct": 2.9
   },
   {
-   "ticker": "CDNS",
-   "name": "Cadence Design Systems, Inc.",
+   "ticker": "SNPS",
+   "name": "Synopsys, Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 306.2,
-   "buy_high": 295.6932,
-   "distance_pct": 3.6
+   "price": 406.45,
+   "buy_high": 394.6371,
+   "distance_pct": 3.0
   }
  ],
  "summary": {
@@ -169,16 +175,16 @@
   },
   "baseline": {
    "total": 411,
-   "decided": 363,
+   "decided": 364,
    "hit": 96,
-   "stop": 267,
+   "stop": 268,
    "hit_rate": 26.4
   },
   "baseline_matched": {
-   "decided": 331,
+   "decided": 332,
    "hit": 87,
-   "stop": 244,
-   "hit_rate": 26.3
+   "stop": 245,
+   "hit_rate": 26.2
   },
   "current": {
    "total": 41,
@@ -204,18 +210,18 @@
    },
    "baseline": {
     "total": 123,
-    "decided": 105,
+    "decided": 106,
     "hit": 18,
-    "stop": 87,
-    "hit_rate": 17.1
+    "stop": 88,
+    "hit_rate": 17.0
    },
    "baseline_matched": {
-    "decided": 98,
+    "decided": 99,
     "hit": 18,
-    "stop": 80,
-    "hit_rate": 18.4
+    "stop": 81,
+    "hit_rate": 18.2
    }
   }
  },
- "elapsed_sec": 17.0
+ "elapsed_sec": 15.3
 }
