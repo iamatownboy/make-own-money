@@ -1,60 +1,121 @@
 {
-  "date": "2026-12-04",
-  "updated_at": "2026-12-05 02:58:36",
-  "recommendations": [],
+  "date": "2026-12-08",
+  "updated_at": "2026-12-08 07:10:20",
+  "recommendations": [
+    {
+      "ticker": "MPWR",
+      "name": "모놀리식 파워",
+      "category": "전력관리 반도체",
+      "current_price": 1307.28,
+      "prev_price": 1339.74,
+      "change_pct": -2.42,
+      "has_analyst_target": true,
+      "target_price": 1831.36,
+      "upside_pct": 40.1,
+      "analyst_count": 14,
+      "total_score": 68,
+      "tech_score": 33,
+      "fund_score": 27,
+      "mom_score": 8,
+      "pattern_status": "타점 임박",
+      "status_color": "#ffd700",
+      "tags": [
+        "피보나치지지",
+        "빗각돌파임박",
+        "상승다이버전스",
+        "월가목표+40%"
+      ],
+      "core_reasons": [
+        {
+          "category": "기술적 패턴 타점",
+          "text": "피보나치 0.618~0.500 되돌림 지지선($1255.62) 부근에서 하방 경직성을 확보하고 있습니다."
+        },
+        {
+          "category": "기술적 패턴 타점",
+          "text": "하락 추세 저항선($696.65) 부근에 근접하여 방향성 분기점에 위치해 있습니다."
+        },
+        {
+          "category": "기술적 패턴 타점",
+          "text": "주가 신저가 대비 RSI 저점이 상승하는 다이버전스가 포착되어 단기 하락 모멘텀 둔화가 확인되었습니다."
+        },
+        {
+          "category": "기본적 펀더멘털",
+          "text": "월가 애널리스트(14명) 평균 목표가 $1831.36 기준 +40.1% 괴리율이 집계되었습니다."
+        }
+      ],
+      "fibonacci": {
+        "swing_high": 1513.49,
+        "swing_low": 1096.23,
+        "fib_236": 1415.02,
+        "fib_382": 1354.1,
+        "fib_500": 1304.86,
+        "fib_618": 1255.62,
+        "fib_786": 1185.52,
+        "is_in_golden_pocket": true,
+        "is_at_fib_382": false,
+        "status_desc": "피보나치 0.618~0.5 지지 구간 (되돌림 지지 타점)"
+      },
+      "trendline": {
+        "is_breakout": false,
+        "is_approaching": true,
+        "trendline_value": 696.65,
+        "slope": -18.4882,
+        "status": "하락 빗각 상단 턱밑 도달 (돌파 임박)"
+      },
+      "divergence": {
+        "has_divergence": true,
+        "status": "RSI 상승 다이버전스 발생 (강력 바닥 턴어라운드)"
+      },
+      "backtest_stats": {
+        "sample_count": 6,
+        "win_rate": 50.0,
+        "win_rate_lb": 22.1,
+        "avg_return": 1.4,
+        "alpha_win_rate": 50.0,
+        "alpha_win_rate_lb": 22.1,
+        "avg_excess_return": 0.39,
+        "avg_benchmark_return": 0.98,
+        "benchmark_ticker": "QQQ",
+        "benchmark_samples": 6,
+        "target_hit_rate": 50.0,
+        "stop_hit_rate": 50.0,
+        "status": "검증 완료 (독립표본 6건, 비용 0.25% 차감)",
+        "pattern_tested": "fibonacci",
+        "holding_days": 20,
+        "fee_slippage_applied": true,
+        "exit_model": "triple_barrier",
+        "signal_dedup_gap": 20,
+        "min_rr_gate": 1.2
+      },
+      "bull_target_1": 1513.49,
+      "bull_target_2": 1632.42,
+      "stop_loss": 1202.7,
+      "target_1_pct": 15.8,
+      "target_2_pct": 24.9,
+      "stop_loss_pct": -8.0,
+      "risk_reward_ratio": 1.97,
+      "is_qualified": true,
+      "strategy_version": "v1.0.0",
+      "rules": {
+        "min_score": 68,
+        "min_rr": 1.2,
+        "holding_days": 20
+      },
+      "fee_slippage_pct": 0.25,
+      "atr": 99.11,
+      "updated_at": "2026-12-08 07:10",
+      "market_context": {
+        "regime": "약세 조정장",
+        "nasdaq_trend": "하락 경계",
+        "qqq_20d_return": -5.2,
+        "above_20ma": false
+      }
+    }
+  ],
   "scan_diagnostics": {
     "scanned": 82,
     "universe_size": 82,
-    "qualified": 0,
-    "near_miss": [
-      {
-        "ticker": "ADI",
-        "name": "아날로그 디바이스",
-        "total_score": 66,
-        "risk_reward_ratio": 0.92,
-        "blockers": [
-          "점수 66/68",
-          "손익비 0.92/1.20"
-        ]
-      },
-      {
-        "ticker": "SNOW",
-        "name": "스노우플레이크",
-        "total_score": 65,
-        "risk_reward_ratio": 0.72,
-        "blockers": [
-          "점수 65/68",
-          "손익비 0.72/1.20"
-        ]
-      },
-      {
-        "ticker": "AMD",
-        "name": "AMD",
-        "total_score": 63,
-        "risk_reward_ratio": 1.22,
-        "blockers": [
-          "점수 63/68"
-        ]
-      },
-      {
-        "ticker": "RKLB",
-        "name": "로켓 랩",
-        "total_score": 63,
-        "risk_reward_ratio": 1.26,
-        "blockers": [
-          "점수 63/68"
-        ]
-      },
-      {
-        "ticker": "AVGO",
-        "name": "브로드컴",
-        "total_score": 61,
-        "risk_reward_ratio": 0.73,
-        "blockers": [
-          "점수 61/68",
-          "손익비 0.73/1.20"
-        ]
-      }
-    ]
+    "qualified": 1,
+    "near_miss": []
   }
 }

@@ -105,7 +105,6 @@ AIOK,AI OKTO CORP.
 AIOS,AIOS Tech Inc.
 AIOT,"PowerFleet, Inc."
 AIP,"Arteris, Inc."
-AIRE,reAlpha Tech Corp.
 AIRG,"Airgain, Inc."
 AIRJ,AirJoule Technologies Corporation
 AIRO,"AIRO Group Holdings, Inc."
@@ -261,6 +260,7 @@ ASYS,"Amtech Systems, Inc."
 ATAT,Atour Lifestyle Holdings Limited
 ATCX,Atlas Critical Minerals Corporation
 ATEC,"Alphatec Holdings, Inc."
+ATER,"Aterian, Inc."
 ATEX,Anterix Inc.
 ATGL,Alpha Technology Group Limited
 ATHE,Alterity Therapeutics Limited
@@ -450,7 +450,6 @@ BSRR,Sierra Bancorp
 BSVN,Bank7 Corp.
 BSY,"Bentley Systems, Incorporated"
 BTBD,"BT Brands, Inc."
-BTBT,"Bit Digital, Inc."
 BTCS,BTCS Inc.
 BTDR,Bitdeer Technologies Group
 BTLN,"Brightline Interactive, Inc."
@@ -562,6 +561,7 @@ CEPV,"Cantor Equity Partners V, Inc."
 CERS,Cerus Corporation
 CERT,"Certara, Inc."
 CETX,Cemtrex Inc.
+CETY,"Clean Energy Technologies, Inc."
 CEVA,"CEVA, Inc."
 CFBK,CF Bankshares Inc.
 CFFI,C&F Financial Corporation
@@ -883,6 +883,7 @@ ELAB,PMGC Holdings Inc.
 ELDN,"Eledon Pharmaceuticals, Inc."
 ELE,Elemental Royalty Corporation
 ELMT,The Elmet Group Co.
+ELOG,Eastern International Ltd.
 ELOX,"Eloxx Pharmaceuticals, Inc."
 ELPW,Elong Power Holding Limited
 ELRY,"Elroy Air, Inc."
@@ -998,7 +999,6 @@ FELE,"Franklin Electric Co., Inc."
 FEMY,Femasys Inc.
 FENC,Fennec Pharmaceuticals Inc.
 FER,Ferrovial N.V.
-FFAI,Faraday Future Intelligent Electric Inc.
 FFBC,First Financial Bancorp.
 FFIN,"First Financial Bankshares, Inc."
 FFIV,"F5, Inc."
@@ -1086,7 +1086,6 @@ FTEK,"Fuel Tech, Inc."
 FTFT,Future FinTech Group Inc.
 FTH,"Faeth Therapeutics, Inc."
 FTHA,Forefront Tech Holdings Acquisition Corp
-FTHM,Fathom Holdings Inc.
 FTLF,"FitLife Brands, Inc."
 FTNT,"Fortinet, Inc."
 FTRE,Fortrea Holdings Inc.
@@ -1463,7 +1462,6 @@ JAKK,"JAKKS Pacific, Inc."
 JANX,"Janux Therapeutics, Inc."
 JATT,JATT II Acquisition Corp
 JAZZ,Jazz Pharmaceuticals plc
-JBDI,JBDI Holdings Limited
 JBHT,"J.B. Hunt Transport Services, Inc."
 JBIO,"Jade Biosciences, Inc."
 JBLU,JetBlue Airways Corporation
@@ -1911,6 +1909,7 @@ NIKI,"Niki BioSolutions, Inc."
 NIPG,NIP Group Inc.
 NIU,Niu Technologies
 NIVF,NewGenIvf Group Limited
+NIXX,"Nixxy, Inc."
 NKLR,Terra Innovatum Global N.V.
 NKSH,"National Bankshares, Inc."
 NKTR,Nektar Therapeutics
@@ -2036,8 +2035,8 @@ OMCL,"Omnicell, Inc."
 OMDA,"Omada Health, Inc."
 OMER,Omeros Corporation
 OMEX,"Odyssey Marine Exploration, Inc."
-OMH,Ohmyhome Limited
 OMSE,OMS Energy Technologies Inc.
+OMSW,Ohmyswift Limited
 ON,ON Semiconductor Corporation
 ONB,Old National Bancorp
 ONC,BeOne Medicines Ltd.
@@ -2591,6 +2590,7 @@ SRCE,1st Source Corporation
 SRPT,"Sarepta Therapeutics, Inc."
 SRRK,Scholar Rock Holding Corporation
 SRTA,"Strata Critical Medical, Inc."
+SRTM,Stratum Holdings Corp.
 SRTS,"Sensus Healthcare, Inc."
 SRZN,"Surrozen, Inc."
 SSAC,SPACSphere Acquisition Corp.
@@ -2696,7 +2696,6 @@ TENB,"Tenable Holdings, Inc."
 TENX,"Tenax Therapeutics, Inc."
 TER,"Teradyne, Inc."
 TFSL,TFS Financial Corporation
-TGL,Treasure Global Inc.
 TGTX,"TG Therapeutics, Inc."
 TH,Target Hospitality Corp.
 THCH,TH International Limited
@@ -2774,6 +2773,7 @@ TSAT,Telesat Corporation
 TSBK,"Timberland Bancorp, Inc."
 TSCO,Tractor Supply Company
 TSEM,Tower Semiconductor Ltd.
+TSGB,Treasure Global Inc.
 TSHA,"Taysha Gene Therapies, Inc."
 TSLA,"Tesla, Inc."
 TSSI,"TSS, Inc."
@@ -2833,7 +2833,6 @@ UPBD,"Upbound Group, Inc."
 UPC,Universe Pharmaceuticals Inc
 UPST,"Upstart Holdings, Inc."
 UPWK,Upwork Inc.
-UPXI,"Upexi, Inc."
 URBN,"Urban Outfitters, Inc."
 URGN,UroGen Pharma Ltd.
 UROY,Uranium Royalty Corp.
@@ -3088,4 +3087,5 @@ ZURA,Zura Bio Limited
 ZVRA,"Zevra Therapeutics, Inc."
 ZYBT,Zhengye Biotechnology Holding Limited
 ZYME,Zymeworks Inc.
+ZYMX,JBDI Holdings Limited
 ZYN,PTL LTD
