@@ -1,17 +1,17 @@
 {
-  "date": "2026-12-08",
-  "updated_at": "2026-12-08 07:10:20",
+  "date": "2026-12-09",
+  "updated_at": "2026-12-09 05:57:34",
   "recommendations": [
     {
       "ticker": "MPWR",
       "name": "모놀리식 파워",
       "category": "전력관리 반도체",
-      "current_price": 1307.28,
-      "prev_price": 1339.74,
-      "change_pct": -2.42,
+      "current_price": 1299.29,
+      "prev_price": 1307.28,
+      "change_pct": -0.61,
       "has_analyst_target": true,
       "target_price": 1831.36,
-      "upside_pct": 40.1,
+      "upside_pct": 41.0,
       "analyst_count": 14,
       "total_score": 68,
       "tech_score": 33,
@@ -23,7 +23,7 @@
         "피보나치지지",
         "빗각돌파임박",
         "상승다이버전스",
-        "월가목표+40%"
+        "월가목표+41%"
       ],
       "core_reasons": [
         {
@@ -32,7 +32,7 @@
         },
         {
           "category": "기술적 패턴 타점",
-          "text": "하락 추세 저항선($696.65) 부근에 근접하여 방향성 분기점에 위치해 있습니다."
+          "text": "하락 추세 저항선($678.16) 부근에 근접하여 방향성 분기점에 위치해 있습니다."
         },
         {
           "category": "기술적 패턴 타점",
@@ -40,7 +40,7 @@
         },
         {
           "category": "기본적 펀더멘털",
-          "text": "월가 애널리스트(14명) 평균 목표가 $1831.36 기준 +40.1% 괴리율이 집계되었습니다."
+          "text": "월가 애널리스트(14명) 평균 목표가 $1831.36 기준 +41.0% 괴리율이 집계되었습니다."
         }
       ],
       "fibonacci": {
@@ -58,7 +58,7 @@
       "trendline": {
         "is_breakout": false,
         "is_approaching": true,
-        "trendline_value": 696.65,
+        "trendline_value": 678.16,
         "slope": -18.4882,
         "status": "하락 빗각 상단 턱밑 도달 (돌파 임박)"
       },
@@ -88,12 +88,12 @@
         "min_rr_gate": 1.2
       },
       "bull_target_1": 1513.49,
-      "bull_target_2": 1632.42,
-      "stop_loss": 1202.7,
-      "target_1_pct": 15.8,
-      "target_2_pct": 24.9,
+      "bull_target_2": 1627.87,
+      "stop_loss": 1195.35,
+      "target_1_pct": 16.5,
+      "target_2_pct": 25.3,
       "stop_loss_pct": -8.0,
-      "risk_reward_ratio": 1.97,
+      "risk_reward_ratio": 2.06,
       "is_qualified": true,
       "strategy_version": "v1.0.0",
       "rules": {
@@ -102,12 +102,12 @@
         "holding_days": 20
       },
       "fee_slippage_pct": 0.25,
-      "atr": 99.11,
-      "updated_at": "2026-12-08 07:10",
+      "atr": 95.32,
+      "updated_at": "2026-12-09 05:57",
       "market_context": {
-        "regime": "약세 조정장",
-        "nasdaq_trend": "하락 경계",
-        "qqq_20d_return": -5.2,
+        "regime": "박스권 횡보장",
+        "nasdaq_trend": "중립 관망",
+        "qqq_20d_return": -3.7,
         "above_20ma": false
       }
     }
