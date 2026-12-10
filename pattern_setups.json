@@ -1,8 +1,8 @@
 {
- "date": "2026-12-08",
- "latest_session": "2026-12-08",
+ "date": "2026-12-09",
+ "latest_session": "2026-12-09",
  "stale": false,
- "generated_at": "2026-12-09 05:57:20",
+ "generated_at": "2026-12-10 09:49:21",
  "universe": 101,
  "universe_name": "ndx100",
  "liquid": 101,
@@ -10,51 +10,87 @@
   {
    "ticker": "QQQ",
    "name": "나스닥100",
-   "price": 649.73,
-   "chg_pct": 0.86,
-   "from_high_pct": -14.8,
+   "price": 653.69,
+   "chg_pct": 0.61,
+   "from_high_pct": -14.3,
    "status": null
   },
   {
    "ticker": "SMH",
    "name": "반도체",
-   "price": 422.91,
-   "chg_pct": -0.1,
-   "from_high_pct": -37.1,
+   "price": 435.76,
+   "chg_pct": 3.04,
+   "from_high_pct": -35.1,
    "status": null
   },
   {
    "ticker": "SPY",
    "name": "S&P 500",
-   "price": 724.36,
-   "chg_pct": 0.45,
+   "price": 724.75,
+   "chg_pct": 0.05,
    "from_high_pct": -7.3,
    "status": null
   },
   {
    "ticker": "GLD",
    "name": "금",
-   "price": 344.61,
-   "chg_pct": -0.51,
-   "from_high_pct": -32.4,
+   "price": 352.71,
+   "chg_pct": 2.35,
+   "from_high_pct": -30.8,
    "status": null
   }
  ],
  "min_market_cap": null,
  "setups": [
   {
+   "id": "ADBE|1w|2026-06-18|2026-09-04",
+   "ticker": "ADBE",
+   "name": "Adobe Inc.",
+   "tf": "1w",
+   "tf_label": "주봉",
+   "price": 208.1,
+   "L": 190.1199951171875,
+   "H": 294.5299987792969,
+   "L_date": "2026-06-18",
+   "H_date": "2026-09-04",
+   "entry_date": "2026-12-09",
+   "retrace": 0.828,
+   "swing_pct": 54.9,
+   "buy_high": 212.4637,
+   "buy_low": 202.0227,
+   "stop": 190.12,
+   "t1": 242.325,
+   "t2": 250.59,
+   "t3": 275.7237,
+   "t4": 321.7728,
+   "stop_pct": -8.6,
+   "position": "구간 안",
+   "t1_pct": 16.4,
+   "signals": [
+    "RSI 상승 다이버전스"
+   ],
+   "base_rate": {
+    "hit": 48.1,
+    "random": 38.0,
+    "n": 801
+   },
+   "earnings_date": "2026-12-09",
+   "earnings_days": 0,
+   "earnings_soon": true
+  },
+  {
    "id": "ASML|1w|2026-01-09|2026-07-02",
    "ticker": "ASML",
    "name": "ASML Holding N.V.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 1329.5699,
+   "price": 1309.24,
    "L": 1168.8357274611915,
    "H": 1994.745152515441,
    "L_date": "2026-01-09",
    "H_date": "2026-07-02",
    "entry_date": "2026-11-20",
-   "retrace": 0.805,
+   "retrace": 0.83,
    "swing_pct": 70.7,
    "buy_high": 1345.5803,
    "buy_low": 1262.9894,
@@ -63,9 +99,9 @@
    "t2": 1614.9226,
    "t3": 1832.1811,
    "t4": 2230.2352,
-   "stop_pct": -12.1,
+   "stop_pct": -10.7,
    "position": "구간 안",
-   "t1_pct": 19.0,
+   "t1_pct": 20.8,
    "signals": [],
    "base_rate": {
     "hit": 48.1,
@@ -73,67 +109,33 @@
     "n": 801
    },
    "earnings_date": "2027-01-27",
-   "earnings_days": 50,
+   "earnings_days": 49,
    "earnings_soon": false
   },
   {
-   "id": "NVDA|1d|2026-11-20|2026-11-23",
-   "ticker": "NVDA",
-   "name": "NVIDIA Corporation",
+   "id": "ADBE|1d|2026-06-18|2026-09-01",
+   "ticker": "ADBE",
+   "name": "Adobe Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 129.86,
-   "L": 124.30133382822393,
-   "H": 171.22632532588216,
-   "L_date": "2026-11-20",
-   "H_date": "2026-11-23",
-   "entry_date": "2026-12-07",
-   "retrace": 0.882,
-   "swing_pct": 37.8,
-   "buy_high": 134.3433,
-   "buy_low": 129.6508,
-   "stop": 124.3013,
-   "t1": 147.7638,
-   "t2": 148.8832,
-   "t3": 161.6635,
-   "t4": 185.0791,
-   "stop_pct": -4.3,
+   "price": 208.1,
+   "L": 190.1199951171875,
+   "H": 294.5299987792969,
+   "L_date": "2026-06-18",
+   "H_date": "2026-09-01",
+   "entry_date": "2026-12-09",
+   "retrace": 0.828,
+   "swing_pct": 54.9,
+   "buy_high": 212.4637,
+   "buy_low": 202.0227,
+   "stop": 190.12,
+   "t1": 242.325,
+   "t2": 250.59,
+   "t3": 275.7237,
+   "t4": 321.7728,
+   "stop_pct": -8.6,
    "position": "구간 안",
-   "t1_pct": 13.8,
-   "signals": [],
-   "base_rate": {
-    "hit": 46.0,
-    "random": 39.4,
-    "n": 1959
-   },
-   "earnings_date": "2027-02-24",
-   "earnings_days": 78,
-   "earnings_soon": false
-  },
-  {
-   "id": "ALAB|1d|2026-11-25|2026-12-01",
-   "ticker": "ALAB",
-   "name": "Astera Labs, Inc.",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 181.2,
-   "L": 167.13999938964844,
-   "H": 232.4499969482422,
-   "L_date": "2026-11-25",
-   "H_date": "2026-12-01",
-   "entry_date": "2026-12-07",
-   "retrace": 0.785,
-   "swing_pct": 39.1,
-   "buy_high": 181.1163,
-   "buy_low": 174.5853,
-   "stop": 167.14,
-   "t1": 199.795,
-   "t2": 205.575,
-   "t3": 220.9475,
-   "t4": 249.1125,
-   "stop_pct": -7.8,
-   "position": "구간 위",
-   "t1_pct": 10.3,
+   "t1_pct": 16.4,
    "signals": [
     "RSI 상승 다이버전스"
    ],
@@ -142,138 +144,145 @@
     "random": 39.4,
     "n": 1959
    },
-   "earnings_date": "2027-02-09",
-   "earnings_days": 63,
+   "earnings_date": "2026-12-09",
+   "earnings_days": 0,
+   "earnings_soon": true
+  },
+  {
+   "id": "NVDA|1d|2026-11-20|2026-11-23",
+   "ticker": "NVDA",
+   "name": "NVIDIA Corporation",
+   "tf": "1d",
+   "tf_label": "일봉",
+   "price": 132.82,
+   "L": 124.30133382822393,
+   "H": 171.22632532588216,
+   "L_date": "2026-11-20",
+   "H_date": "2026-11-23",
+   "entry_date": "2026-12-07",
+   "retrace": 0.818,
+   "swing_pct": 37.8,
+   "buy_high": 134.3433,
+   "buy_low": 129.6508,
+   "stop": 124.3013,
+   "t1": 147.7638,
+   "t2": 148.8832,
+   "t3": 161.6635,
+   "t4": 185.0791,
+   "stop_pct": -6.4,
+   "position": "구간 안",
+   "t1_pct": 11.3,
+   "signals": [],
+   "base_rate": {
+    "hit": 46.0,
+    "random": 39.4,
+    "n": 1959
+   },
+   "earnings_date": "2027-02-24",
+   "earnings_days": 77,
    "earnings_soon": false
   }
  ],
  "watch": [
   {
-   "ticker": "ADBE",
-   "name": "Adobe Inc.",
+   "ticker": "QCOM",
+   "name": "QUALCOMM Incorporated",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 220.58,
-   "buy_high": 212.4637,
-   "distance_pct": 3.8
+   "price": 160.97,
+   "buy_high": 157.0955,
+   "distance_pct": 2.5
   },
   {
    "ticker": "NVDA",
    "name": "NVIDIA Corporation",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 129.86,
-   "buy_high": 119.8018,
-   "distance_pct": 8.4
-  },
-  {
-   "ticker": "QCOM",
-   "name": "QUALCOMM Incorporated",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 156.7,
-   "buy_high": 154.8954,
-   "distance_pct": 1.2
+   "price": 132.82,
+   "buy_high": 119.8017,
+   "distance_pct": 10.9
   },
   {
    "ticker": "INTU",
    "name": "Intuit Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 283.0,
-   "buy_high": 276.3844,
-   "distance_pct": 2.4
-  },
-  {
-   "ticker": "ADBE",
-   "name": "Adobe Inc.",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 220.58,
-   "buy_high": 212.4637,
-   "distance_pct": 3.8
-  },
-  {
-   "ticker": "CDNS",
-   "name": "Cadence Design Systems, Inc.",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 307.0,
-   "buy_high": 295.6932,
-   "distance_pct": 3.8
+   "price": 284.44,
+   "buy_high": 276.3843,
+   "distance_pct": 2.9
   }
  ],
  "summary": {
-  "total": 140,
-  "hit": 40,
+  "total": 142,
+  "hit": 41,
   "stop": 82,
-  "open": 18,
-  "hit_rate": 32.8,
-  "decided": 122,
+  "open": 19,
+  "hit_rate": 33.3,
+  "decided": 123,
   "avg_ret": -3.34,
   "avg_excess": -0.54,
   "finished": 96,
   "by_tf": {
    "1d": {
-    "total": 99,
-    "decided": 89,
-    "hit_rate": 38.2
+    "total": 100,
+    "decided": 90,
+    "hit_rate": 38.9
    },
    "1w": {
-    "total": 41,
+    "total": 42,
     "decided": 33,
     "hit_rate": 18.2
    }
   },
   "baseline": {
-   "total": 420,
-   "decided": 369,
+   "total": 426,
+   "decided": 370,
    "hit": 98,
-   "stop": 271,
-   "hit_rate": 26.6
+   "stop": 272,
+   "hit_rate": 26.5
   },
   "baseline_matched": {
-   "decided": 340,
-   "hit": 89,
-   "stop": 251,
-   "hit_rate": 26.2
+   "decided": 342,
+   "hit": 90,
+   "stop": 252,
+   "hit_rate": 26.3
   },
   "current": {
-   "total": 44,
-   "hit": 8,
+   "total": 46,
+   "hit": 9,
    "stop": 28,
-   "open": 8,
-   "hit_rate": 22.2,
-   "decided": 36,
+   "open": 9,
+   "hit_rate": 24.3,
+   "decided": 37,
    "avg_ret": -7.66,
    "avg_excess": -4.75,
    "finished": 29,
    "by_tf": {
     "1d": {
-     "total": 30,
-     "decided": 25,
-     "hit_rate": 32.0
+     "total": 31,
+     "decided": 26,
+     "hit_rate": 34.6
     },
     "1w": {
-     "total": 14,
+     "total": 15,
      "decided": 11,
      "hit_rate": 0.0
     }
    },
    "baseline": {
-    "total": 132,
+    "total": 138,
     "decided": 109,
     "hit": 20,
     "stop": 89,
     "hit_rate": 18.3
    },
    "baseline_matched": {
-    "decided": 100,
-    "hit": 18,
+    "decided": 101,
+    "hit": 19,
     "stop": 82,
-    "hit_rate": 18.0
+    "hit_rate": 18.8
    }
   }
  },
- "elapsed_sec": 14.4
+ "elapsed_sec": 13.6
 }
