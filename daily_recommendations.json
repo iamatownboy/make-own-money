@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-10",
-  "updated_at": "2026-12-10 09:49:31",
+  "date": "2026-12-11",
+  "updated_at": "2026-12-11 10:58:30",
   "recommendations": [],
   "scan_diagnostics": {
     "scanned": 82,
@@ -8,38 +8,10 @@
     "qualified": 0,
     "near_miss": [
       {
-        "ticker": "ADI",
-        "name": "아날로그 디바이스",
-        "total_score": 76,
-        "risk_reward_ratio": 1.05,
-        "blockers": [
-          "손익비 1.05/1.20"
-        ]
-      },
-      {
-        "ticker": "TXN",
-        "name": "텍사스 인스트루먼트",
-        "total_score": 66,
-        "risk_reward_ratio": 1.2,
-        "blockers": [
-          "점수 66/68"
-        ]
-      },
-      {
-        "ticker": "NXPI",
-        "name": "NXP 세미컨덕터",
-        "total_score": 64,
-        "risk_reward_ratio": 1.15,
-        "blockers": [
-          "점수 64/68",
-          "손익비 1.15/1.20"
-        ]
-      },
-      {
         "ticker": "AMD",
         "name": "AMD",
         "total_score": 63,
-        "risk_reward_ratio": 1.58,
+        "risk_reward_ratio": 1.52,
         "blockers": [
           "점수 63/68"
         ]
@@ -48,10 +20,40 @@
         "ticker": "AVGO",
         "name": "브로드컴",
         "total_score": 61,
-        "risk_reward_ratio": 0.72,
+        "risk_reward_ratio": 0.6,
         "blockers": [
           "점수 61/68",
-          "손익비 0.72/1.20"
+          "손익비 0.6/1.20"
+        ]
+      },
+      {
+        "ticker": "TXN",
+        "name": "텍사스 인스트루먼트",
+        "total_score": 58,
+        "risk_reward_ratio": 0.7,
+        "blockers": [
+          "점수 58/68",
+          "손익비 0.7/1.20"
+        ]
+      },
+      {
+        "ticker": "MPWR",
+        "name": "모놀리식 파워",
+        "total_score": 58,
+        "risk_reward_ratio": 0.81,
+        "blockers": [
+          "점수 58/68",
+          "손익비 0.81/1.20"
+        ]
+      },
+      {
+        "ticker": "META",
+        "name": "메타 플랫폼스",
+        "total_score": 56,
+        "risk_reward_ratio": 0.64,
+        "blockers": [
+          "점수 56/68",
+          "손익비 0.64/1.20"
         ]
       }
     ]
