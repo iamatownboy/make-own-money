@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-12",
-  "updated_at": "2026-12-12 11:16:45",
+  "date": "2026-12-15",
+  "updated_at": "2026-12-15 15:31:19",
   "recommendations": [],
   "scan_diagnostics": {
     "scanned": 82,
@@ -8,10 +8,20 @@
     "qualified": 0,
     "near_miss": [
       {
+        "ticker": "META",
+        "name": "메타 플랫폼스",
+        "total_score": 63,
+        "risk_reward_ratio": 0.62,
+        "blockers": [
+          "점수 63/68",
+          "손익비 0.62/1.20"
+        ]
+      },
+      {
         "ticker": "MU",
         "name": "마이크론",
         "total_score": 61,
-        "risk_reward_ratio": 2.42,
+        "risk_reward_ratio": 2.31,
         "blockers": [
           "점수 61/68"
         ]
@@ -19,41 +29,30 @@
       {
         "ticker": "AMD",
         "name": "AMD",
-        "total_score": 58,
-        "risk_reward_ratio": 1.09,
+        "total_score": 60,
+        "risk_reward_ratio": 1.44,
         "blockers": [
-          "점수 58/68",
-          "손익비 1.09/1.20"
-        ]
-      },
-      {
-        "ticker": "AVGO",
-        "name": "브로드컴",
-        "total_score": 58,
-        "risk_reward_ratio": 0.62,
-        "blockers": [
-          "점수 58/68",
-          "손익비 0.62/1.20"
+          "점수 60/68"
         ]
       },
       {
         "ticker": "PLTR",
         "name": "팔란티어",
         "total_score": 57,
-        "risk_reward_ratio": 0.9,
+        "risk_reward_ratio": 0.98,
         "blockers": [
           "점수 57/68",
-          "손익비 0.9/1.20"
+          "손익비 0.98/1.20"
         ]
       },
       {
-        "ticker": "META",
-        "name": "메타 플랫폼스",
-        "total_score": 56,
-        "risk_reward_ratio": 1.05,
+        "ticker": "NXPI",
+        "name": "NXP 세미컨덕터",
+        "total_score": 54,
+        "risk_reward_ratio": 0.64,
         "blockers": [
-          "점수 56/68",
-          "손익비 1.05/1.20"
+          "점수 54/68",
+          "손익비 0.64/1.20"
         ]
       }
     ]

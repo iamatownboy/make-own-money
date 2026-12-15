@@ -1,8 +1,8 @@
 {
- "date": "2026-12-11",
- "latest_session": "2026-12-11",
+ "date": "2026-12-15",
+ "latest_session": "2026-12-15",
  "stale": false,
- "generated_at": "2026-12-12 11:16:28",
+ "generated_at": "2026-12-15 15:31:08",
  "universe": 101,
  "universe_name": "ndx100",
  "liquid": 101,
@@ -10,51 +10,85 @@
   {
    "ticker": "QQQ",
    "name": "나스닥100",
-   "price": 640.57,
-   "chg_pct": 1.26,
-   "from_high_pct": -16.0,
+   "price": 633.01,
+   "chg_pct": 0.19,
+   "from_high_pct": -17.0,
    "status": null
   },
   {
    "ticker": "SMH",
    "name": "반도체",
-   "price": 427.03,
-   "chg_pct": 3.27,
-   "from_high_pct": -36.4,
+   "price": 414.69,
+   "chg_pct": -0.05,
+   "from_high_pct": -38.3,
    "status": null
   },
   {
    "ticker": "SPY",
    "name": "S&P 500",
-   "price": 705.29,
-   "chg_pct": 0.25,
-   "from_high_pct": -9.8,
+   "price": 695.41,
+   "chg_pct": -0.29,
+   "from_high_pct": -11.0,
    "status": null
   },
   {
    "ticker": "GLD",
    "name": "금",
-   "price": 340.79,
-   "chg_pct": 0.78,
-   "from_high_pct": -33.1,
+   "price": 337.99,
+   "chg_pct": 0.79,
+   "from_high_pct": -33.7,
    "status": null
   }
  ],
  "min_market_cap": null,
  "setups": [
   {
+   "id": "NVDA|1w|2025-04-11|2026-10-09",
+   "ticker": "NVDA",
+   "name": "NVIDIA Corporation",
+   "tf": "1w",
+   "tf_label": "주봉",
+   "price": 120.985,
+   "L": 86.26422632094447,
+   "H": 242.98164517380607,
+   "L_date": "2025-04-11",
+   "H_date": "2026-10-09",
+   "entry_date": "2026-12-15",
+   "retrace": 0.778,
+   "swing_pct": 181.7,
+   "buy_high": 119.8018,
+   "buy_low": 104.13,
+   "stop": 86.2642,
+   "t1": 164.6229,
+   "t2": 181.3808,
+   "t3": 216.6165,
+   "t4": 281.1742,
+   "stop_pct": -28.7,
+   "position": "구간 위",
+   "t1_pct": 36.1,
+   "signals": [],
+   "base_rate": {
+    "hit": 48.1,
+    "random": 38.0,
+    "n": 801
+   },
+   "earnings_date": "2027-02-24",
+   "earnings_days": 71,
+   "earnings_soon": false
+  },
+  {
    "id": "ADBE|1w|2026-06-18|2026-09-04",
    "ticker": "ADBE",
    "name": "Adobe Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 207.89,
+   "price": 199.215,
    "L": 190.1199951171875,
    "H": 294.5299987792969,
    "L_date": "2026-06-18",
    "H_date": "2026-09-04",
    "entry_date": "2026-12-11",
-   "retrace": 0.83,
+   "retrace": 0.913,
    "swing_pct": 54.9,
    "buy_high": 212.4637,
    "buy_low": 202.0227,
@@ -63,19 +97,17 @@
    "t2": 245.975,
    "t3": 273.7485,
    "t4": 324.6341,
-   "stop_pct": -8.5,
-   "position": "구간 안",
-   "t1_pct": 16.6,
-   "signals": [
-    "RSI 상승 다이버전스"
-   ],
+   "stop_pct": -4.6,
+   "position": "구간 아래",
+   "t1_pct": 21.6,
+   "signals": [],
    "base_rate": {
     "hit": 48.1,
     "random": 38.0,
     "n": 801
    },
    "earnings_date": "2027-03-11",
-   "earnings_days": 90,
+   "earnings_days": 86,
    "earnings_soon": false
   },
   {
@@ -84,13 +116,13 @@
    "name": "Nebius Group N.V.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 84.29,
+   "price": 85.5428,
    "L": 75.5999984741211,
    "H": 116.93000030517578,
    "L_date": "2026-11-27",
    "H_date": "2026-12-04",
    "entry_date": "2026-12-11",
-   "retrace": 0.79,
+   "retrace": 0.759,
    "swing_pct": 54.7,
    "buy_high": 84.4446,
    "buy_low": 80.3116,
@@ -99,19 +131,17 @@
    "t2": 99.855,
    "t3": 109.6219,
    "t4": 127.5165,
-   "stop_pct": -10.3,
-   "position": "구간 안",
-   "t1_pct": 14.2,
-   "signals": [
-    "RSI 상승 다이버전스"
-   ],
+   "stop_pct": -11.6,
+   "position": "구간 위",
+   "t1_pct": 12.5,
+   "signals": [],
    "base_rate": {
     "hit": 48.1,
     "random": 38.0,
     "n": 801
    },
    "earnings_date": "2027-02-11",
-   "earnings_days": 62,
+   "earnings_days": 58,
    "earnings_soon": false
   },
   {
@@ -120,24 +150,24 @@
    "name": "CoreWeave, Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 40.75,
+   "price": 40.6388,
    "L": 37.400001525878906,
    "H": 56.93000030517578,
    "L_date": "2026-11-27",
    "H_date": "2026-12-04",
    "entry_date": "2026-12-11",
-   "retrace": 0.828,
+   "retrace": 0.834,
    "swing_pct": 52.2,
    "buy_high": 41.5794,
    "buy_low": 39.6264,
    "stop": 37.4,
    "t1": 47.165,
-   "t2": 48.775,
-   "t3": 53.4397,
-   "t4": 61.9861,
-   "stop_pct": -8.2,
+   "t2": 48.225,
+   "t3": 53.2043,
+   "t4": 62.3271,
+   "stop_pct": -8.0,
    "position": "구간 안",
-   "t1_pct": 15.7,
+   "t1_pct": 16.1,
    "signals": [
     "RSI 상승 다이버전스"
    ],
@@ -147,41 +177,43 @@
     "n": 801
    },
    "earnings_date": "2027-02-25",
-   "earnings_days": 76,
+   "earnings_days": 72,
    "earnings_soon": false
   },
   {
-   "id": "ASML|1w|2026-01-09|2026-07-02",
-   "ticker": "ASML",
-   "name": "ASML Holding N.V.",
-   "tf": "1w",
-   "tf_label": "주봉",
-   "price": 1313.11,
-   "L": 1168.8356072633433,
-   "H": 1994.745275231253,
-   "L_date": "2026-01-09",
-   "H_date": "2026-07-02",
-   "entry_date": "2026-11-20",
-   "retrace": 0.825,
-   "swing_pct": 70.7,
-   "buy_high": 1345.5803,
-   "buy_low": 1262.9893,
-   "stop": 1168.8356,
-   "t1": 1581.7904,
-   "t2": 1614.9226,
-   "t3": 1832.1812,
-   "t4": 2230.2353,
-   "stop_pct": -11.0,
+   "id": "INTC|1d|2026-11-25|2026-12-03",
+   "ticker": "INTC",
+   "name": "Intel Corporation",
+   "tf": "1d",
+   "tf_label": "일봉",
+   "price": 51.96,
+   "L": 49.15999984741211,
+   "H": 63.91999816894531,
+   "L_date": "2026-11-25",
+   "H_date": "2026-12-03",
+   "entry_date": "2026-12-14",
+   "retrace": 0.81,
+   "swing_pct": 30.0,
+   "buy_high": 52.3186,
+   "buy_low": 50.8426,
+   "stop": 49.16,
+   "t1": 56.54,
+   "t2": 57.7552,
+   "t3": 61.2815,
+   "t4": 67.7421,
+   "stop_pct": -5.4,
    "position": "구간 안",
-   "t1_pct": 20.5,
-   "signals": [],
+   "t1_pct": 8.8,
+   "signals": [
+    "RSI 상승 다이버전스"
+   ],
    "base_rate": {
-    "hit": 48.1,
-    "random": 38.0,
-    "n": 801
+    "hit": 46.0,
+    "random": 39.4,
+    "n": 1959
    },
-   "earnings_date": "2027-01-27",
-   "earnings_days": 47,
+   "earnings_date": "2027-01-28",
+   "earnings_days": 44,
    "earnings_soon": false
   },
   {
@@ -190,13 +222,13 @@
    "name": "Nebius Group N.V.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 84.29,
+   "price": 85.5428,
    "L": 75.5999984741211,
    "H": 116.93000030517578,
    "L_date": "2026-11-25",
    "H_date": "2026-12-03",
    "entry_date": "2026-12-11",
-   "retrace": 0.79,
+   "retrace": 0.759,
    "swing_pct": 54.7,
    "buy_high": 84.4446,
    "buy_low": 80.3116,
@@ -205,19 +237,17 @@
    "t2": 99.855,
    "t3": 109.6219,
    "t4": 127.5165,
-   "stop_pct": -10.3,
-   "position": "구간 안",
-   "t1_pct": 14.2,
-   "signals": [
-    "RSI 상승 다이버전스"
-   ],
+   "stop_pct": -11.6,
+   "position": "구간 위",
+   "t1_pct": 12.5,
+   "signals": [],
    "base_rate": {
     "hit": 46.0,
     "random": 39.4,
     "n": 1959
    },
    "earnings_date": "2027-02-11",
-   "earnings_days": 62,
+   "earnings_days": 58,
    "earnings_soon": false
   },
   {
@@ -226,24 +256,24 @@
    "name": "CoreWeave, Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 40.75,
+   "price": 40.6388,
    "L": 37.400001525878906,
    "H": 56.93000030517578,
    "L_date": "2026-11-25",
    "H_date": "2026-12-03",
    "entry_date": "2026-12-11",
-   "retrace": 0.828,
+   "retrace": 0.834,
    "swing_pct": 52.2,
    "buy_high": 41.5794,
    "buy_low": 39.6264,
    "stop": 37.4,
    "t1": 47.165,
-   "t2": 48.775,
-   "t3": 53.4397,
-   "t4": 61.9861,
-   "stop_pct": -8.2,
+   "t2": 48.225,
+   "t3": 53.2043,
+   "t4": 62.3271,
+   "stop_pct": -8.0,
    "position": "구간 안",
-   "t1_pct": 15.7,
+   "t1_pct": 16.1,
    "signals": [
     "RSI 상승 다이버전스"
    ],
@@ -253,7 +283,7 @@
     "n": 1959
    },
    "earnings_date": "2027-02-25",
-   "earnings_days": 76,
+   "earnings_days": 72,
    "earnings_soon": false
   },
   {
@@ -262,13 +292,13 @@
    "name": "Adobe Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 207.89,
+   "price": 199.215,
    "L": 190.1199951171875,
    "H": 294.5299987792969,
    "L_date": "2026-06-18",
    "H_date": "2026-09-01",
    "entry_date": "2026-12-09",
-   "retrace": 0.83,
+   "retrace": 0.913,
    "swing_pct": 54.9,
    "buy_high": 212.4637,
    "buy_low": 202.0227,
@@ -277,158 +307,138 @@
    "t2": 245.975,
    "t3": 273.7485,
    "t4": 324.6341,
-   "stop_pct": -8.5,
-   "position": "구간 안",
-   "t1_pct": 16.6,
-   "signals": [
-    "RSI 상승 다이버전스"
-   ],
+   "stop_pct": -4.6,
+   "position": "구간 아래",
+   "t1_pct": 21.6,
+   "signals": [],
    "base_rate": {
     "hit": 46.0,
     "random": 39.4,
     "n": 1959
    },
    "earnings_date": "2027-03-11",
-   "earnings_days": 90,
+   "earnings_days": 86,
    "earnings_soon": false
   }
  ],
  "watch": [
   {
+   "ticker": "DASH",
+   "name": "DoorDash, Inc.",
+   "tf": "1w",
+   "tf_label": "주봉",
+   "price": 168.4713,
+   "buy_high": 163.743,
+   "distance_pct": 2.9
+  },
+  {
    "ticker": "TMUS",
    "name": "T-Mobile US, Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 158.27,
+   "price": 157.13,
    "buy_high": 149.8307,
-   "distance_pct": 5.6
+   "distance_pct": 4.9
   },
   {
-   "ticker": "CEG",
-   "name": "Constellation Energy Corporation",
+   "ticker": "NFLX",
+   "name": "Netflix, Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 225.93,
-   "buy_high": 213.2937,
-   "distance_pct": 5.9
-  },
-  {
-   "ticker": "NVDA",
-   "name": "NVIDIA Corporation",
-   "tf": "1w",
-   "tf_label": "주봉",
-   "price": 127.53,
-   "buy_high": 119.8018,
-   "distance_pct": 6.5
-  },
-  {
-   "ticker": "INTU",
-   "name": "Intuit Inc.",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 277.49,
-   "buy_high": 276.3844,
-   "distance_pct": 0.4
-  },
-  {
-   "ticker": "QCOM",
-   "name": "QUALCOMM Incorporated",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 155.65,
-   "buy_high": 154.8954,
-   "distance_pct": 0.5
+   "price": 58.071,
+   "buy_high": 50.1906,
+   "distance_pct": 15.7
   },
   {
    "ticker": "CDNS",
    "name": "Cadence Design Systems, Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 300.29,
+   "price": 304.45,
    "buy_high": 295.6932,
-   "distance_pct": 1.6
+   "distance_pct": 3.0
   },
   {
    "ticker": "TMUS",
    "name": "T-Mobile US, Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 158.27,
+   "price": 157.13,
    "buy_high": 149.8307,
-   "distance_pct": 5.6
+   "distance_pct": 4.9
   }
  ],
  "summary": {
-  "total": 146,
-  "hit": 41,
-  "stop": 83,
+  "total": 148,
+  "hit": 42,
+  "stop": 84,
   "open": 22,
-  "hit_rate": 33.1,
-  "decided": 124,
-  "avg_ret": -3.29,
-  "avg_excess": -0.46,
-  "finished": 98,
+  "hit_rate": 33.3,
+  "decided": 126,
+  "avg_ret": -3.32,
+  "avg_excess": -0.48,
+  "finished": 99,
   "by_tf": {
    "1d": {
-    "total": 102,
-    "decided": 91,
-    "hit_rate": 38.5
+    "total": 103,
+    "decided": 93,
+    "hit_rate": 38.7
    },
    "1w": {
-    "total": 44,
+    "total": 45,
     "decided": 33,
     "hit_rate": 18.2
    }
   },
   "baseline": {
-   "total": 438,
-   "decided": 377,
+   "total": 444,
+   "decided": 378,
    "hit": 98,
-   "stop": 279,
-   "hit_rate": 26.0
+   "stop": 280,
+   "hit_rate": 25.9
   },
   "baseline_matched": {
-   "decided": 345,
+   "decided": 348,
    "hit": 90,
-   "stop": 255,
-   "hit_rate": 26.1
+   "stop": 258,
+   "hit_rate": 25.9
   },
   "current": {
-   "total": 50,
-   "hit": 9,
-   "stop": 29,
+   "total": 52,
+   "hit": 10,
+   "stop": 30,
    "open": 12,
-   "hit_rate": 23.7,
-   "decided": 38,
-   "avg_ret": -7.21,
-   "avg_excess": -4.23,
-   "finished": 31,
+   "hit_rate": 25.0,
+   "decided": 40,
+   "avg_ret": -7.18,
+   "avg_excess": -4.15,
+   "finished": 32,
    "by_tf": {
     "1d": {
-     "total": 33,
-     "decided": 27,
-     "hit_rate": 33.3
+     "total": 34,
+     "decided": 29,
+     "hit_rate": 34.5
     },
     "1w": {
-     "total": 17,
+     "total": 18,
      "decided": 11,
      "hit_rate": 0.0
     }
    },
    "baseline": {
-    "total": 150,
-    "decided": 112,
+    "total": 156,
+    "decided": 113,
     "hit": 20,
-    "stop": 92,
-    "hit_rate": 17.9
+    "stop": 93,
+    "hit_rate": 17.7
    },
    "baseline_matched": {
-    "decided": 103,
+    "decided": 106,
     "hit": 19,
-    "stop": 84,
-    "hit_rate": 18.4
+    "stop": 87,
+    "hit_rate": 17.9
    }
   }
  },
- "elapsed_sec": 17.8
+ "elapsed_sec": 20.4
 }
