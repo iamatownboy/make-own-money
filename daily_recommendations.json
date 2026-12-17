@@ -1,6 +1,6 @@
 {
   "date": "2026-12-16",
-  "updated_at": "2026-12-16 10:58:04",
+  "updated_at": "2026-12-17 02:25:51",
   "recommendations": [],
   "scan_diagnostics": {
     "scanned": 82,
@@ -8,51 +8,51 @@
     "qualified": 0,
     "near_miss": [
       {
-        "ticker": "AMZN",
-        "name": "아마존",
-        "total_score": 58,
-        "risk_reward_ratio": 1.63,
+        "ticker": "MU",
+        "name": "마이크론",
+        "total_score": 61,
+        "risk_reward_ratio": 1.58,
         "blockers": [
-          "점수 58/68"
-        ]
-      },
-      {
-        "ticker": "AMD",
-        "name": "AMD",
-        "total_score": 58,
-        "risk_reward_ratio": 1.26,
-        "blockers": [
-          "점수 58/68"
-        ]
-      },
-      {
-        "ticker": "AVGO",
-        "name": "브로드컴",
-        "total_score": 58,
-        "risk_reward_ratio": 0.76,
-        "blockers": [
-          "점수 58/68",
-          "손익비 0.76/1.20"
-        ]
-      },
-      {
-        "ticker": "NXPI",
-        "name": "NXP 세미컨덕터",
-        "total_score": 58,
-        "risk_reward_ratio": 0.59,
-        "blockers": [
-          "점수 58/68",
-          "손익비 0.59/1.20"
+          "점수 61/68"
         ]
       },
       {
         "ticker": "META",
         "name": "메타 플랫폼스",
+        "total_score": 59,
+        "risk_reward_ratio": 1.28,
+        "blockers": [
+          "점수 59/68"
+        ]
+      },
+      {
+        "ticker": "AMZN",
+        "name": "아마존",
+        "total_score": 58,
+        "risk_reward_ratio": 0.9,
+        "blockers": [
+          "점수 58/68",
+          "손익비 0.9/1.20"
+        ]
+      },
+      {
+        "ticker": "CDNS",
+        "name": "케이던스",
+        "total_score": 58,
+        "risk_reward_ratio": 0.58,
+        "blockers": [
+          "점수 58/68",
+          "손익비 0.58/1.20"
+        ]
+      },
+      {
+        "ticker": "PLTR",
+        "name": "팔란티어",
         "total_score": 56,
-        "risk_reward_ratio": 0.84,
+        "risk_reward_ratio": 0.69,
         "blockers": [
           "점수 56/68",
-          "손익비 0.84/1.20"
+          "손익비 0.69/1.20"
         ]
       }
     ]
