@@ -1,8 +1,8 @@
 {
- "date": "2026-12-16",
- "latest_session": "2026-12-16",
+ "date": "2026-12-17",
+ "latest_session": "2026-12-17",
  "stale": false,
- "generated_at": "2026-12-17 02:25:40",
+ "generated_at": "2026-12-18 00:50:11",
  "universe": 101,
  "universe_name": "ndx100",
  "liquid": 101,
@@ -10,33 +10,33 @@
   {
    "ticker": "QQQ",
    "name": "나스닥100",
-   "price": 638.94,
-   "chg_pct": 1.98,
-   "from_high_pct": -16.2,
+   "price": 667.39,
+   "chg_pct": 4.45,
+   "from_high_pct": -12.5,
    "status": null
   },
   {
    "ticker": "SMH",
    "name": "반도체",
-   "price": 432.29,
-   "chg_pct": 5.54,
-   "from_high_pct": -35.7,
+   "price": 468.28,
+   "chg_pct": 8.33,
+   "from_high_pct": -30.3,
    "status": null
   },
   {
    "ticker": "SPY",
    "name": "S&P 500",
-   "price": 696.15,
-   "chg_pct": 1.1,
-   "from_high_pct": -10.9,
+   "price": 719.14,
+   "chg_pct": 3.3,
+   "from_high_pct": -8.0,
    "status": null
   },
   {
    "ticker": "GLD",
    "name": "금",
-   "price": 335.09,
-   "chg_pct": -1.19,
-   "from_high_pct": -34.3,
+   "price": 339.19,
+   "chg_pct": 1.22,
+   "from_high_pct": -33.5,
    "status": null
   }
  ],
@@ -48,13 +48,13 @@
    "name": "Adobe Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 201.28,
+   "price": 202.45,
    "L": 190.1199951171875,
    "H": 294.5299987792969,
    "L_date": "2026-06-18",
    "H_date": "2026-09-04",
    "entry_date": "2026-12-11",
-   "retrace": 0.893,
+   "retrace": 0.882,
    "swing_pct": 54.9,
    "buy_high": 212.4637,
    "buy_low": 202.0227,
@@ -63,17 +63,19 @@
    "t2": 244.71,
    "t3": 273.207,
    "t4": 325.4184,
-   "stop_pct": -5.5,
-   "position": "구간 아래",
-   "t1_pct": 20.4,
-   "signals": [],
+   "stop_pct": -6.1,
+   "position": "구간 안",
+   "t1_pct": 19.7,
+   "signals": [
+    "반전 캔들"
+   ],
    "base_rate": {
     "hit": 48.1,
     "random": 38.0,
     "n": 801
    },
    "earnings_date": "2027-03-11",
-   "earnings_days": 85,
+   "earnings_days": 84,
    "earnings_soon": false
   },
   {
@@ -82,13 +84,13 @@
    "name": "Adobe Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 201.28,
+   "price": 202.45,
    "L": 190.1199951171875,
    "H": 294.5299987792969,
    "L_date": "2026-06-18",
    "H_date": "2026-09-01",
    "entry_date": "2026-12-09",
-   "retrace": 0.893,
+   "retrace": 0.882,
    "swing_pct": 54.9,
    "buy_high": 212.4637,
    "buy_low": 202.0227,
@@ -97,183 +99,131 @@
    "t2": 244.71,
    "t3": 273.207,
    "t4": 325.4184,
-   "stop_pct": -5.5,
-   "position": "구간 아래",
-   "t1_pct": 20.4,
-   "signals": [],
+   "stop_pct": -6.1,
+   "position": "구간 안",
+   "t1_pct": 19.7,
+   "signals": [
+    "반전 캔들"
+   ],
    "base_rate": {
     "hit": 46.0,
     "random": 39.4,
     "n": 1959
    },
    "earnings_date": "2027-03-11",
-   "earnings_days": 85,
+   "earnings_days": 84,
    "earnings_soon": false
   }
  ],
  "watch": [
   {
-   "ticker": "QCOM",
-   "name": "QUALCOMM Incorporated",
+   "ticker": "ASML",
+   "name": "ASML Holding N.V.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 157.21,
-   "buy_high": 157.0955,
-   "distance_pct": 0.1
+   "price": 1396.2,
+   "buy_high": 1345.5803,
+   "distance_pct": 3.8
   },
   {
    "ticker": "DASH",
    "name": "DoorDash, Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 166.06,
+   "price": 169.94,
    "buy_high": 163.743,
-   "distance_pct": 1.4
+   "distance_pct": 3.8
   },
   {
    "ticker": "TMUS",
    "name": "T-Mobile US, Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 154.07,
+   "price": 156.48,
    "buy_high": 149.8307,
-   "distance_pct": 2.8
-  },
-  {
-   "ticker": "NVDA",
-   "name": "NVIDIA Corporation",
-   "tf": "1w",
-   "tf_label": "주봉",
-   "price": 123.28,
-   "buy_high": 119.8017,
-   "distance_pct": 2.9
-  },
-  {
-   "ticker": "ODFL",
-   "name": "Old Dominion Freight Line, Inc.",
-   "tf": "1w",
-   "tf_label": "주봉",
-   "price": 162.42,
-   "buy_high": 152.0416,
-   "distance_pct": 6.8
-  },
-  {
-   "ticker": "QCOM",
-   "name": "QUALCOMM Incorporated",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 157.21,
-   "buy_high": 154.8954,
-   "distance_pct": 1.5
-  },
-  {
-   "ticker": "TTWO",
-   "name": "Take-Two Interactive Software, Inc.",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 201.58,
-   "buy_high": 196.9033,
-   "distance_pct": 2.4
+   "distance_pct": 4.4
   },
   {
    "ticker": "TMUS",
    "name": "T-Mobile US, Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 154.07,
+   "price": 156.48,
    "buy_high": 149.8307,
-   "distance_pct": 2.8
-  },
-  {
-   "ticker": "CDNS",
-   "name": "Cadence Design Systems, Inc.",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 307.23,
-   "buy_high": 295.6932,
-   "distance_pct": 3.9
-  },
-  {
-   "ticker": "ODFL",
-   "name": "Old Dominion Freight Line, Inc.",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 162.42,
-   "buy_high": 152.0416,
-   "distance_pct": 6.8
+   "distance_pct": 4.4
   }
  ],
  "summary": {
   "total": 148,
-  "hit": 44,
+  "hit": 47,
   "stop": 84,
-  "open": 20,
-  "hit_rate": 34.4,
-  "decided": 128,
+  "open": 17,
+  "hit_rate": 35.9,
+  "decided": 131,
   "avg_ret": -3.32,
   "avg_excess": -0.48,
   "finished": 99,
   "by_tf": {
    "1d": {
     "total": 103,
-    "decided": 94,
-    "hit_rate": 39.4
+    "decided": 96,
+    "hit_rate": 40.6
    },
    "1w": {
     "total": 45,
-    "decided": 34,
-    "hit_rate": 20.6
+    "decided": 35,
+    "hit_rate": 22.9
    }
   },
   "baseline": {
    "total": 444,
-   "decided": 389,
-   "hit": 101,
+   "decided": 395,
+   "hit": 107,
    "stop": 288,
-   "hit_rate": 26.0
+   "hit_rate": 27.1
   },
   "baseline_matched": {
-   "decided": 354,
-   "hit": 91,
-   "stop": 263,
-   "hit_rate": 25.7
+   "decided": 363,
+   "hit": 98,
+   "stop": 265,
+   "hit_rate": 27.0
   },
   "current": {
    "total": 52,
-   "hit": 12,
+   "hit": 15,
    "stop": 30,
-   "open": 10,
-   "hit_rate": 28.6,
-   "decided": 42,
+   "open": 7,
+   "hit_rate": 33.3,
+   "decided": 45,
    "avg_ret": -7.18,
    "avg_excess": -4.15,
    "finished": 32,
    "by_tf": {
     "1d": {
      "total": 34,
-     "decided": 30,
-     "hit_rate": 36.7
+     "decided": 32,
+     "hit_rate": 40.6
     },
     "1w": {
      "total": 18,
-     "decided": 12,
-     "hit_rate": 8.3
+     "decided": 13,
+     "hit_rate": 15.4
     }
    },
    "baseline": {
     "total": 156,
-    "decided": 123,
-    "hit": 23,
+    "decided": 128,
+    "hit": 28,
     "stop": 100,
-    "hit_rate": 18.7
+    "hit_rate": 21.9
    },
    "baseline_matched": {
-    "decided": 111,
-    "hit": 20,
-    "stop": 91,
-    "hit_rate": 18.0
+    "decided": 120,
+    "hit": 27,
+    "stop": 93,
+    "hit_rate": 22.5
    }
   }
  },
- "elapsed_sec": 12.8
+ "elapsed_sec": 15.5
 }

@@ -779,14 +779,19 @@
       "above_20ma": false
     },
     "fee_slippage_pct": 0.25,
-    "status": "📈 보유 11일차 추적 중",
-    "max_price": 1464.0,
-    "current_price": 1382.66,
-    "current_pnl_pct": 5.08,
-    "realized_pnl_pct": null,
-    "realized_pnl_net_pct": null,
-    "hit_success": false,
-    "is_completed": false
+    "status": "🎯 목표가 도달 (성공)",
+    "max_price": 1544.3,
+    "current_price": 1539.97,
+    "current_pnl_pct": 17.03,
+    "realized_pnl_pct": 15.02,
+    "realized_pnl_net_pct": 14.77,
+    "hit_success": true,
+    "is_completed": true,
+    "exit_price": 1513.49,
+    "exit_date": "2026-12-17",
+    "exit_kind": "TARGET",
+    "exit_gapped": false,
+    "failure_reason": null
   },
   {
     "recommendation_id": "2026-12-03_IONQ_v1.0.0",
@@ -918,14 +923,19 @@
       "above_20ma": false
     },
     "fee_slippage_pct": 0.25,
-    "status": "📈 보유 6일차 추적 중",
-    "max_price": 1402.18,
-    "current_price": 1382.66,
-    "current_pnl_pct": 5.77,
-    "realized_pnl_pct": null,
-    "realized_pnl_net_pct": null,
-    "hit_success": false,
-    "is_completed": false
+    "status": "🎯 목표가 도달 (성공)",
+    "max_price": 1544.3,
+    "current_price": 1539.97,
+    "current_pnl_pct": 17.8,
+    "realized_pnl_pct": 15.77,
+    "realized_pnl_net_pct": 15.52,
+    "hit_success": true,
+    "is_completed": true,
+    "exit_price": 1513.49,
+    "exit_date": "2026-12-17",
+    "exit_kind": "TARGET",
+    "exit_gapped": false,
+    "failure_reason": null
   },
   {
     "recommendation_id": "2026-12-09_MPWR_v1.0.0",
@@ -961,13 +971,18 @@
       "above_20ma": false
     },
     "fee_slippage_pct": 0.25,
-    "status": "📈 보유 5일차 추적 중",
-    "max_price": 1402.18,
-    "current_price": 1382.66,
-    "current_pnl_pct": 6.42,
-    "realized_pnl_pct": null,
-    "realized_pnl_net_pct": null,
-    "hit_success": false,
-    "is_completed": false
+    "status": "🎯 목표가 도달 (성공)",
+    "max_price": 1544.3,
+    "current_price": 1539.97,
+    "current_pnl_pct": 18.52,
+    "realized_pnl_pct": 16.49,
+    "realized_pnl_net_pct": 16.24,
+    "hit_success": true,
+    "is_completed": true,
+    "exit_price": 1513.49,
+    "exit_date": "2026-12-17",
+    "exit_kind": "TARGET",
+    "exit_gapped": false,
+    "failure_reason": null
   }
 ]
