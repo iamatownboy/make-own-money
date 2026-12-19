@@ -1,8 +1,8 @@
 {
- "date": "2026-12-17",
- "latest_session": "2026-12-17",
+ "date": "2026-12-18",
+ "latest_session": "2026-12-18",
  "stale": false,
- "generated_at": "2026-12-18 00:50:11",
+ "generated_at": "2026-12-19 00:44:31",
  "universe": 101,
  "universe_name": "ndx100",
  "liquid": 101,
@@ -10,33 +10,33 @@
   {
    "ticker": "QQQ",
    "name": "나스닥100",
-   "price": 667.39,
-   "chg_pct": 4.45,
-   "from_high_pct": -12.5,
+   "price": 677.9,
+   "chg_pct": 1.57,
+   "from_high_pct": -11.1,
    "status": null
   },
   {
    "ticker": "SMH",
    "name": "반도체",
-   "price": 468.28,
-   "chg_pct": 8.33,
-   "from_high_pct": -30.3,
+   "price": 470.61,
+   "chg_pct": 0.5,
+   "from_high_pct": -30.0,
    "status": null
   },
   {
    "ticker": "SPY",
    "name": "S&P 500",
-   "price": 719.14,
-   "chg_pct": 3.3,
-   "from_high_pct": -8.0,
+   "price": 727.39,
+   "chg_pct": 1.15,
+   "from_high_pct": -6.9,
    "status": null
   },
   {
    "ticker": "GLD",
    "name": "금",
-   "price": 339.19,
-   "chg_pct": 1.22,
-   "from_high_pct": -33.5,
+   "price": 333.99,
+   "chg_pct": -1.53,
+   "from_high_pct": -34.5,
    "status": null
   }
  ],
@@ -48,13 +48,13 @@
    "name": "Adobe Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 202.45,
+   "price": 205.09,
    "L": 190.1199951171875,
    "H": 294.5299987792969,
    "L_date": "2026-06-18",
    "H_date": "2026-09-04",
    "entry_date": "2026-12-11",
-   "retrace": 0.882,
+   "retrace": 0.857,
    "swing_pct": 54.9,
    "buy_high": 212.4637,
    "buy_low": 202.0227,
@@ -63,11 +63,11 @@
    "t2": 244.71,
    "t3": 273.207,
    "t4": 325.4184,
-   "stop_pct": -6.1,
+   "stop_pct": -7.3,
    "position": "구간 안",
-   "t1_pct": 19.7,
+   "t1_pct": 18.2,
    "signals": [
-    "반전 캔들"
+    "RSI 상승 다이버전스"
    ],
    "base_rate": {
     "hit": 48.1,
@@ -75,7 +75,7 @@
     "n": 801
    },
    "earnings_date": "2027-03-11",
-   "earnings_days": 84,
+   "earnings_days": 83,
    "earnings_soon": false
   },
   {
@@ -84,13 +84,13 @@
    "name": "Adobe Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 202.45,
+   "price": 205.09,
    "L": 190.1199951171875,
    "H": 294.5299987792969,
    "L_date": "2026-06-18",
    "H_date": "2026-09-01",
    "entry_date": "2026-12-09",
-   "retrace": 0.882,
+   "retrace": 0.857,
    "swing_pct": 54.9,
    "buy_high": 212.4637,
    "buy_low": 202.0227,
@@ -99,11 +99,11 @@
    "t2": 244.71,
    "t3": 273.207,
    "t4": 325.4184,
-   "stop_pct": -6.1,
+   "stop_pct": -7.3,
    "position": "구간 안",
-   "t1_pct": 19.7,
+   "t1_pct": 18.2,
    "signals": [
-    "반전 캔들"
+    "RSI 상승 다이버전스"
    ],
    "base_rate": {
     "hit": 46.0,
@@ -111,46 +111,28 @@
     "n": 1959
    },
    "earnings_date": "2027-03-11",
-   "earnings_days": 84,
+   "earnings_days": 83,
    "earnings_soon": false
   }
  ],
  "watch": [
   {
-   "ticker": "ASML",
-   "name": "ASML Holding N.V.",
-   "tf": "1w",
-   "tf_label": "주봉",
-   "price": 1396.2,
-   "buy_high": 1345.5803,
-   "distance_pct": 3.8
-  },
-  {
    "ticker": "DASH",
    "name": "DoorDash, Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 169.94,
+   "price": 171.67,
    "buy_high": 163.743,
-   "distance_pct": 3.8
+   "distance_pct": 4.8
   },
   {
-   "ticker": "TMUS",
-   "name": "T-Mobile US, Inc.",
-   "tf": "1w",
-   "tf_label": "주봉",
-   "price": 156.48,
-   "buy_high": 149.8307,
-   "distance_pct": 4.4
-  },
-  {
-   "ticker": "TMUS",
-   "name": "T-Mobile US, Inc.",
+   "ticker": "INTU",
+   "name": "Intuit Inc.",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 156.48,
-   "buy_high": 149.8307,
-   "distance_pct": 4.4
+   "price": 277.76,
+   "buy_high": 276.3844,
+   "distance_pct": 0.5
   }
  ],
  "summary": {
@@ -177,16 +159,16 @@
   },
   "baseline": {
    "total": 444,
-   "decided": 395,
-   "hit": 107,
+   "decided": 397,
+   "hit": 109,
    "stop": 288,
-   "hit_rate": 27.1
+   "hit_rate": 27.5
   },
   "baseline_matched": {
-   "decided": 363,
-   "hit": 98,
+   "decided": 365,
+   "hit": 100,
    "stop": 265,
-   "hit_rate": 27.0
+   "hit_rate": 27.4
   },
   "current": {
    "total": 52,
@@ -212,18 +194,18 @@
    },
    "baseline": {
     "total": 156,
-    "decided": 128,
-    "hit": 28,
+    "decided": 130,
+    "hit": 30,
     "stop": 100,
-    "hit_rate": 21.9
+    "hit_rate": 23.1
    },
    "baseline_matched": {
-    "decided": 120,
-    "hit": 27,
+    "decided": 122,
+    "hit": 29,
     "stop": 93,
-    "hit_rate": 22.5
+    "hit_rate": 23.8
    }
   }
  },
- "elapsed_sec": 15.5
+ "elapsed_sec": 20.9
 }

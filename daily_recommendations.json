@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-17",
-  "updated_at": "2026-12-18 00:50:30",
+  "date": "2026-12-18",
+  "updated_at": "2026-12-19 00:44:44",
   "recommendations": [],
   "scan_diagnostics": {
     "scanned": 82,
@@ -8,53 +8,53 @@
     "qualified": 0,
     "near_miss": [
       {
-        "ticker": "TXN",
-        "name": "텍사스 인스트루먼트",
-        "total_score": 65,
-        "risk_reward_ratio": 0.9,
+        "ticker": "MU",
+        "name": "마이크론",
+        "total_score": 66,
+        "risk_reward_ratio": 0.92,
         "blockers": [
-          "점수 65/68",
-          "손익비 0.9/1.20"
-        ]
-      },
-      {
-        "ticker": "ADI",
-        "name": "아날로그 디바이스",
-        "total_score": 64,
-        "risk_reward_ratio": 0.74,
-        "blockers": [
-          "점수 64/68",
-          "손익비 0.74/1.20"
+          "점수 66/68",
+          "손익비 0.92/1.20"
         ]
       },
       {
         "ticker": "ON",
         "name": "온세미",
         "total_score": 60,
+        "risk_reward_ratio": 0.75,
+        "blockers": [
+          "점수 60/68",
+          "손익비 0.75/1.20"
+        ]
+      },
+      {
+        "ticker": "SNOW",
+        "name": "스노우플레이크",
+        "total_score": 60,
+        "risk_reward_ratio": 0.65,
+        "blockers": [
+          "점수 60/68",
+          "손익비 0.65/1.20"
+        ]
+      },
+      {
+        "ticker": "PL",
+        "name": "플래닛 랩스",
+        "total_score": 60,
+        "risk_reward_ratio": 0.97,
+        "blockers": [
+          "점수 60/68",
+          "손익비 0.97/1.20"
+        ]
+      },
+      {
+        "ticker": "ADI",
+        "name": "아날로그 디바이스",
+        "total_score": 59,
         "risk_reward_ratio": 0.6,
         "blockers": [
-          "점수 60/68",
+          "점수 59/68",
           "손익비 0.6/1.20"
-        ]
-      },
-      {
-        "ticker": "CDNS",
-        "name": "케이던스",
-        "total_score": 60,
-        "risk_reward_ratio": 0.93,
-        "blockers": [
-          "점수 60/68",
-          "손익비 0.93/1.20"
-        ]
-      },
-      {
-        "ticker": "META",
-        "name": "메타 플랫폼스",
-        "total_score": 56,
-        "risk_reward_ratio": 0.93,
-        "blockers": [
-          "점수 56/68",
-          "손익비 0.93/1.20"
         ]
       }
     ]
