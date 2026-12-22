@@ -9,12 +9,12 @@ AAPG,Ascentage Pharma Group International
 AAPL,Apple Inc.
 AARD,"Aardvark Therapeutics, Inc."
 AASE,Agassi Sports Entertainment Corp.
+AATD,"Serapha Bio, Inc."
 ABAT,American Battery Technology Company
 ABCL,AbCellera Biologics Inc.
 ABEO,Abeona Therapeutics Inc.
 ABLV,Able View Global Inc.
 ABNB,"Airbnb, Inc."
-ABOS,"Acumen Pharmaceuticals, Inc."
 ABSI,Absci Corporation
 ABTC,American Bitcoin Corp.
 ABTS,Abits Group Inc
@@ -416,7 +416,6 @@ BNTX,BioNTech SE
 BODI,"The Beachbody Company, Inc."
 BOF,BranchOut Food Inc.
 BOKF,BOK Financial Corporation
-BOLD,"Boundless Bio, Inc."
 BOLT,"Bolt Biotherapeutics, Inc."
 BON,Bon Natural Life Limited
 BOOM,DMC Global Inc.
@@ -426,7 +425,6 @@ BOTJ,"Bank of the James Financial Group, Inc."
 BPAC,Blueport Acquisition Ltd
 BPOP,"Popular, Inc."
 BPRN,"Princeton Bancorp, Inc."
-BRAG,Bragg Gaming Group Inc.
 BRAI,Braiin Limited
 BRBI,BRBI BR Partners S.A.
 BRCB,"Black Rock Coffee Bar, Inc."
@@ -592,7 +590,6 @@ CHPG,ChampionsGate Acquisition Corporation
 CHR,"Cheer Holding, Inc."
 CHRD,Chord Energy Corporation
 CHRN,ChronoScale Holdings Corporation
-CHRS,"Coherus Oncology, Inc."
 CHRW,"C.H. Robinson Worldwide, Inc."
 CHSN,Chanson International Holding
 CHTR,"Charter Communications, Inc."
@@ -602,6 +599,7 @@ CHY,Calamos Convertible and High Income Fund
 CHYM,"Chime Financial, Inc."
 CIFR,Cipher Digital Inc.
 CIGI,Colliers International Group Inc.
+CIGL,Concorde International Group Ltd
 CIIT,"Tianci International, Inc."
 CINF,Cincinnati Financial Corporation
 CING,Cingulate Inc.
@@ -767,7 +765,6 @@ DASH,"DoorDash, Inc."
 DAVE,Dave Inc.
 DAVI,Davion Healthcare Plc
 DBCA,D. Boral Acquisition I Corp.
-DBGI,"Digital Brands Group, Inc."
 DBVT,DBV Technologies S.A.
 DBX,"Dropbox, Inc."
 DCBO,Docebo Inc.
@@ -896,6 +893,7 @@ EML,Eastern Company (The)
 EMPD,Empery Digital Inc.
 ENGN,enGene Therapeutics Inc.
 ENGS,Energys Group Limited
+ENGY,"Expion Energy, Inc."
 ENLT,Enlight Renewable Energy Ltd.
 ENLV,Enlivex Ltd.
 ENPH,"Enphase Energy, Inc."
@@ -954,7 +952,6 @@ EXOZ,eXoZymes Inc.
 EXPE,"Expedia Group, Inc."
 EXPO,"Exponent, Inc."
 EXTR,"Extreme Networks, Inc."
-EXYN,"Exyn Technologies, Inc."
 EYE,"National Vision Holdings, Inc."
 EZGO,EZGO Technologies Ltd.
 EZPW,"EZCORP, Inc."
@@ -1067,6 +1064,7 @@ FRPH,"FRP Holdings, Inc."
 FRPT,"Freshpet, Inc."
 FRSH,Freshworks Inc.
 FRST,Primis Financial Corp.
+FRSX,Foresight Autonomous Holdings Ltd.
 FRVO,Fervo Energy Company
 FSBC,Five Star Bancorp
 FSBW,"FS Bancorp, Inc."
@@ -1174,7 +1172,6 @@ GNPX,"Genprex, Inc."
 GNSS,Genasys Inc.
 GNTX,Gentex Corporation
 GO,Grocery Outlet Holding Corp.
-GOAI,Eva Live Inc.
 GOGO,Gogo Inc.
 GOOD,Gladstone Commercial Corporation
 GOOG,Alphabet Inc.
@@ -1318,6 +1315,7 @@ HVMC,Highview Merger Corp.
 HWBK,"Hawthorn Bancshares, Inc."
 HWC,Hancock Whitney Corporation
 HWKN,"Hawkins, Inc."
+HXHX,Haoxin Holdings Limited
 HYFT,MindWalk Holdings Corp.
 HYMC,Hycroft Mining Holding Corporation
 HYNE,"Hoyne Bancorp, Inc."
@@ -1408,6 +1406,7 @@ INTS,"Intensity Therapeutics, Inc."
 INTU,Intuit Inc.
 INVA,"Innoviva, Inc."
 INVE,"INVE Technologies, Inc."
+INVZ,Innoviz Technologies Ltd.
 IOND,Ionic Digital Inc.
 IONR,ioneer Ltd
 IONS,"Ionis Pharmaceuticals, Inc."
@@ -1594,7 +1593,6 @@ LGIH,"LGI Homes, Inc."
 LGN,Legence Corp.
 LGND,Ligand Pharmaceuticals Incorporated
 LGVN,Longeveron Inc.
-LHAI,Linkhome Holdings Inc.
 LHSW,Lianhe Sowell International Group Ltd
 LI,Li Auto Inc.
 LICN,Lichen International Limited
@@ -1648,7 +1646,6 @@ LPTH,"LightPath Technologies, Inc."
 LQDA,Liquidia Corporation
 LQDT,"Liquidity Services, Inc."
 LRCX,Lam Research Corporation
-LRE,"Lead Real Estate Co., Ltd"
 LRMR,"Larimar Therapeutics, Inc."
 LSAK,"Lesaka Technologies, Inc."
 LSBK,"Lake Shore Bancorp, Inc."
@@ -1757,7 +1754,6 @@ MKDW,MKDWELL Tech Inc.
 MKLY,McKinley Acquisition Corporation
 MKSI,MKS Inc.
 MKTW,"MarketWise, Inc."
-MKTX,"MarketAxess Holdings, Inc."
 MKZR,"MacKenzie Realty Capital, Inc."
 MLAA,Mountain Lake Acquisition Corp. II
 MLAB,"Mesa Laboratories, Inc."
@@ -1837,7 +1833,6 @@ MYGN,"Myriad Genetics, Inc."
 MYPS,"PLAYSTUDIOS, Inc."
 MYRG,"MYR Group, Inc."
 MYSE,"Myseum.AI, Inc."
-MYSZ,"My Size, Inc."
 MYX,Maywood Acquisition Corp. 2
 MZTI,The Marzetti Company
 NAAS,NaaS Technology Inc.
@@ -1901,7 +1896,7 @@ NICM,Nicola Mining Inc.
 NIKI,"Niki BioSolutions, Inc."
 NIPG,NIP Group Inc.
 NIU,Niu Technologies
-NIVF,NewGenIvf Group Limited
+NIVF,NewGen Global Limited
 NIXX,"Nixxy, Inc."
 NKLR,Terra Innovatum Global N.V.
 NKSH,"National Bankshares, Inc."
@@ -2269,7 +2264,6 @@ QNTM,Quantum Biopharma Ltd.
 QQQX,Nuveen NASDAQ 100 Dynamic Overwrite Fund
 QRHC,Quest Resource Holding Corporation
 QS,QuantumScape Corporation
-QSEA,Quartzsea Acquisition Corporation
 QSI,Quantum-Si Incorporated
 QTEX,QTREX Quantum Ltd.
 QTI,"QT Imaging Holdings, Inc."
@@ -2379,7 +2373,6 @@ ROST,"Ross Stores, Inc."
 RPAY,Repay Holdings Corporation
 RPD,"Rapid7, Inc."
 RPRX,Royalty Pharma plc
-RR,Richtech Robotics Inc.
 RRBI,"Red River Bancshares, Inc."
 RREV,RRE Ventures Acquisition Corp.
 RRGB,"Red Robin Gourmet Burgers, Inc."
@@ -2681,7 +2674,6 @@ TDUP,ThredUp Inc.
 TDWD,Tailwind 2.0 Acquisition Corp.
 TEAM,Atlassian Corporation
 TECX,"Tectonic Therapeutic, Inc."
-TELO,"Telomir Pharmaceuticals, Inc."
 TEM,"Tempus AI, Inc."
 TENB,"Tenable Holdings, Inc."
 TENX,"Tenax Therapeutics, Inc."
@@ -2880,6 +2872,7 @@ VISN,"Vistance Networks, Inc."
 VITL,"Vital Farms, Inc."
 VIVK,"Vivakor, Inc."
 VIVO,VivoPower PLC
+VIVS,"VivoSim Labs, Inc."
 VKTX,"Viking Therapeutics, Inc."
 VLGEA,"Village Super Market, Inc."
 VLOS,Velos Acquisition I Corp.
@@ -3020,7 +3013,6 @@ XNET,Xunlei Limited
 XOS,"Xos, Inc."
 XP,XP Inc.
 XPEL,"XPEL, Inc."
-XPON,"Expion Energy, Inc."
 XRAY,DENTSPLY SIRONA Inc.
 XRPN,Evernorth Holdings Inc.
 XRTX,XORTX Therapeutics Inc.
