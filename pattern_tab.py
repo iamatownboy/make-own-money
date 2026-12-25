@@ -63,7 +63,7 @@ def _record_text(s, live):
     if not (live or {}).get('recommendations'):
         return f'{label} 추천이 1차 목표에 먼저 닿은 비율: 실제 결과는 아직 없음 · {past}'
     return (f'{label} 추천이 1차 목표에 먼저 닿은 비율: <b>실제 {_pct(live["recommendation_hit_rate"])}</b> '
-            f'({live["recommendations"]}건) · 같은 날 무작위 종목 {_pct(live["hit_rate"])} · {past}')
+            f'(전체 기록 {live["recommendations"]}건) · 같은 날 무작위 종목 {_pct(live["hit_rate"])} · {past}')
 
 
 def _card_html(s, live=None):
@@ -155,7 +155,7 @@ def _timeframe_table_html(by_tf):
         rows += (f'<tr><th scope="row">{cfg["label"]}<span>{count}건</span></th>'
                  f'<td><b>{_pct(live.get("recommendation_hit_rate"))}</b></td><td>{_pct(live.get("hit_rate"))}</td>'
                  f'<td>{_pct(cfg["base_rate"]["hit"])}</td><td>{_pct(cfg["base_rate"]["random"])}</td></tr>')
-    return ('<table class="pt-tf"><caption>1차 목표에 손절보다 먼저 닿은 비율</caption><thead>'
+    return ('<table class="pt-tf"><caption>1차 목표에 손절보다 먼저 닿은 비율 · 전체 추천 기록 기준</caption><thead>'
             '<tr><td></td><th colspan="2" scope="colgroup">실제 결과</th><th colspan="2" scope="colgroup">과거 시험</th></tr>'
             '<tr><td></td><th scope="col">추천</th><th scope="col">무작위</th>'
             '<th scope="col">추천</th><th scope="col">무작위</th></tr>'
@@ -320,7 +320,7 @@ def render_pattern_tab():
                 st.markdown(
                     f'<div class="pt-watch-row"><div><b>{escape(w["ticker"])}</b>'
                     f'<span>{escape(w["tf_label"])}</span></div><div>현재 {_money(w["price"])}</div>'
-                    f'<div>구간 상단 {_money(w["buy_high"])}까지 {-w["distance_pct"]:.1f}%</div></div>',
+                    f'<div>구간 상단 {_money(w["buy_high"])}까지 {(w["buy_high"] / w["price"] - 1) * 100:.1f}%</div></div>',
                     unsafe_allow_html=True)
 
     if hist:
@@ -345,6 +345,5 @@ def render_pattern_tab():
 
     st.markdown(
         '<div class="pt-note">규칙: 저점→고점 스윙 후 0.786~0.886 분할 매수 · 원래 저점(1) 이탈 시 손절 · '
-        '1차 목표는 스윙의 0.5. 과거 통계는 S&P 500 과거 구성종목(2013~2026) 기준이며, 중소형주는 이 기록으로 '
-        '검증 중입니다. 매수 추천이 아니라 검토 후보이니 차트를 직접 확인하세요.</div>',
+        '1차 목표는 스윙의 0.5. 과거 시험은 S&P 500 과거 구성종목(2013~2026년) 기준입니다. 매수 추천이 아니라 검토 후보이니 차트를 직접 확인하세요.</div>',
         unsafe_allow_html=True)

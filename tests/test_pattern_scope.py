@@ -84,7 +84,7 @@ def test_card_uses_the_daily_setup_when_both_timeframes_match():
 def test_card_shows_the_live_result_next_to_the_backtest():
     setup = {'tf_label': '주봉', 'base_rate': {'hit': 48.1, 'random': 38.0}}
     text = _record_text(setup, {'recommendations': 27, 'recommendation_hit_rate': 22.2, 'hit_rate': 22.2})
-    assert '<b>실제 22.2%</b> (27건)' in text and '무작위 종목 22.2%' in text
+    assert '<b>실제 22.2%</b> (전체 기록 27건)' in text and '무작위 종목 22.2%' in text
     assert text.index('실제') < text.index('과거 시험 48.1%')
     for nothing in (None, {}, {'recommendations': 0}):
         assert '아직 없음' in _record_text(setup, nothing) and '과거 시험 48.1%' in _record_text(setup, nothing)
