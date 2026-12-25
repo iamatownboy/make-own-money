@@ -76,7 +76,7 @@ def evaluate_exits(rec: Dict[str, Any], df: pd.DataFrame, bench: pd.DataFrame) -
         return None
 
     o, h, l, c = (df[x].values.astype(float) for x in ('Open', 'High', 'Low', 'Close'))
-    scale = c[base] / float(rec['price'])                  # 추천 뒤 분할·배당으로 바뀐 가격 눈금 맞추기
+    scale = float(df['Scale'].iloc[base])                  # 추천 뒤 분할·배당으로 바뀐 가격 눈금 맞추기
     L, H = float(rec['L']) * scale, float(rec['H']) * scale
     if o[s] <= L or o[s] >= L + 0.5 * (H - L):
         return {'status': 'skipped', 'buy_date': str(df.index[s].date())}

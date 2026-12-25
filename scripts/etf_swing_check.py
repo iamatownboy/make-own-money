@@ -35,7 +35,8 @@ PLACEBO_PER_TRADE = 5
 
 
 def judge(df, date, L, H):
-    rec = {'rec_date': str(date.date()), 'tf': '1d', 'L': L, 'H': H}
+    scale = df.at[date, 'Scale']        # 채점 함수는 그날 실제 거래된 가격 눈금의 저점·고점을 받는다
+    rec = {'rec_date': str(date.date()), 'tf': '1d', 'L': L / scale, 'H': H / scale}
     return evaluate_recommendation(rec, df, None)['result']
 
 
