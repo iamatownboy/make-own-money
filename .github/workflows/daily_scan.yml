@@ -44,6 +44,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run Daily Scan (Nasdaq-100 pattern zones + 82-stock score screener)
+        id: scan
         env:
           # 새 추천 알림 (설정한 것만 사용됨. 비어 있으면 알림 없이 진행)
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -63,6 +64,8 @@ jobs:
           fi
 
       - name: Commit and Push Updated History
+        # 두 스캔 중 한쪽만 실패했으면 성공한 쪽의 결과는 올린다. 실행은 실패로 남아 다음 예약 때 다시 한다.
+        if: ${{ success() || steps.scan.outputs.half_saved == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
