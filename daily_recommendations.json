@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-06",
-  "updated_at": "2026-11-07 01:00:06",
+  "date": "2026-12-24",
+  "updated_at": "2026-12-25 02:34:41",
   "recommendations": [],
   "scan_diagnostics": {
     "scanned": 82,
@@ -10,50 +10,48 @@
       {
         "ticker": "TXN",
         "name": "텍사스 인스트루먼트",
-        "total_score": 59,
-        "risk_reward_ratio": 0.79,
+        "total_score": 73,
+        "risk_reward_ratio": 0.84,
         "blockers": [
-          "점수 59/68",
-          "손익비 0.79/1.20"
+          "손익비 0.84/1.20"
         ]
       },
       {
-        "ticker": "XYZ",
-        "name": "블록 (구 스퀘어)",
-        "total_score": 51,
-        "risk_reward_ratio": 0.72,
+        "ticker": "MU",
+        "name": "마이크론",
+        "total_score": 61,
+        "risk_reward_ratio": 1.92,
         "blockers": [
-          "점수 51/68",
-          "손익비 0.72/1.20"
+          "점수 61/68"
         ]
       },
       {
-        "ticker": "AMZN",
-        "name": "아마존",
-        "total_score": 50,
-        "risk_reward_ratio": 1.01,
+        "ticker": "MELI",
+        "name": "메르카도리브레",
+        "total_score": 61,
+        "risk_reward_ratio": 1.38,
         "blockers": [
-          "점수 50/68",
-          "손익비 1.01/1.20"
+          "점수 61/68"
         ]
       },
       {
-        "ticker": "CDNS",
-        "name": "케이던스",
-        "total_score": 50,
-        "risk_reward_ratio": 1.01,
+        "ticker": "GOOGL",
+        "name": "알파벳 (구글)",
+        "total_score": 56,
+        "risk_reward_ratio": 0.93,
         "blockers": [
-          "점수 50/68",
-          "손익비 1.01/1.20"
+          "점수 56/68",
+          "손익비 0.93/1.20"
         ]
       },
       {
-        "ticker": "NXPI",
-        "name": "NXP 세미컨덕터",
-        "total_score": 49,
-        "risk_reward_ratio": 1.39,
+        "ticker": "VRTX",
+        "name": "버텍스 파마슈티컬",
+        "total_score": 56,
+        "risk_reward_ratio": 0.93,
         "blockers": [
-          "점수 49/68"
+          "점수 56/68",
+          "손익비 0.93/1.20"
         ]
       }
     ]
