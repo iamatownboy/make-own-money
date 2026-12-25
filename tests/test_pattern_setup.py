@@ -236,6 +236,23 @@ def test_history_summary_includes_matched_baseline():
     assert s['baseline_matched']['hit_rate'] == pytest.approx(33.3, abs=0.1)
 
 
+# 11-1. 일봉·주봉 성적을 따로 내고, 둘이 똑같이 낸 추천은 합계에서 한 번만 센다
+def test_history_summary_splits_timeframes_and_counts_identical_signals_once():
+    def rec(rid, tf, result, L=100.0):
+        return {'id': rid, 'ticker': 'AAA', 'rec_date': '2026-11-02', 'tf': tf, 'L': L, 'H': 200.0,
+                'eval': {'result': result}}
+
+    hist = [rec('week', '1w', '손절'), rec('day', '1d', '손절'), rec('other', '1w', '적중', L=90.0)]
+    placebo = [{'id': f'{r["id"]}{i}', 'rec_id': r['id'], 'ticker': f'P{i}', 'eval': {'result': '적중' if i else '손절'}}
+               for r in hist for i in range(3)]
+    s = history_summary(hist, placebo)
+    assert (s['records'], s['total'], s['decided'], s['hit_rate']) == (3, 2, 2, 50.0)     # 'week' 와 'day' 는 같은 추천
+    assert s['baseline_matched']['recommendations'] == 2
+    assert s['by_tf']['1w'] == {'total': 2, 'decided': 2, 'hit_rate': 50.0, 'matched': {
+        'decided': 6, 'hit': 4, 'stop': 2, 'hit_rate': 66.7, 'recommendations': 2, 'recommendation_hit_rate': 50.0}}
+    assert s['by_tf']['1d']['matched']['recommendation_hit_rate'] == 0.0
+
+
 # 12. 실적 발표일: 14일 이내만 경고, 조회 실패는 None
 def test_attach_earnings_flags_only_near_dates():
     from quant_core.pattern_scanner import attach_earnings
@@ -263,8 +280,8 @@ def test_notifier_message_and_channels(monkeypatch):
     setups = [_setup('VC', '1w'), _setup('VC', '1d'),
               _setup('CBRL', '1d', earnings_soon=True, earnings_days=1)]
     m = notifier.build_message(setups, '2026-09-22', 1017, 'https://app.example')
-    assert m['subject'] == '[패턴 구간] 새 추천 2종목 (2026-09-22)'   # VC 주봉·일봉은 하나로
-    assert 'VC · 주봉 · 일봉도' in m['text']
+    assert m['subject'] == '[패턴 구간] 새 추천 2종목 (2026-09-22)'   # VC 일봉·주봉은 하나로
+    assert 'VC · 일봉 · 주봉도' in m['text']
     assert '⚠ 실적 발표 D-1' in m['text']
     assert '손절 $82.92 (-9.8%)' in m['text'] and m['text'].endswith('https://app.example')
 
@@ -527,8 +544,8 @@ def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
     asked, pools, scanned = [], [], []
     idx = pd.bdate_range('2025-01-01', periods=300)
 
-    def fake_download(tickers, period, **kw):
-        asked.append((list(tickers), period))
+    def fake_download(tickers, period=None, start=None, **kw):
+        asked.append((list(tickers), period, start))
         return {t: pd.DataFrame({'Open': 100.0, 'High': 101.0, 'Low': 99.0, 'Close': 100.0,
                                  'Volume': 1e6}, index=idx[:-1] if t == 'BBB' else idx)
                 for t in tickers + ['ZZZ']}
@@ -554,7 +571,8 @@ def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
     monkeypatch.setattr(ps, 'MIN_COVERAGE', 0.5)
 
     out = ps.run_pattern_scan(verbose=False, expected_session=idx[-1])
-    assert asked == [(['AAA', 'BBB', 'QQQ', 'GLD'], '4y')]  # 'ZZZ'(비구성종목)·3개월 유동성 조회 없음, QQQ 중복 없음
+    # 'ZZZ'(비구성종목)·3개월 유동성 조회 없음, QQQ 중복 없음, 시작일은 매일 밀리지 않는 고정 날짜
+    assert asked == [(['AAA', 'BBB', 'QQQ', 'GLD'], None, ps.HISTORY_START)]
     assert scanned == ['AAA']                              # 구버전 시세, ETF, 캐시의 비구성 종목 제외
     assert pools == [['AAA']]
     assert [e['ticker'] for e in out['etf']] == ['QQQ', 'GLD']
@@ -571,9 +589,34 @@ def test_download_handles_single_ticker_multiindex(monkeypatch):
     import quant_core.pattern_scanner as ps
 
     bars = _bars([(120, 121, 119, 120)]).assign(Volume=1000)
-    monkeypatch.setattr(yf, 'download', lambda *args, **kwargs: pd.concat({'QQQ': bars}, axis=1))
+    asked = []
+    monkeypatch.setattr(yf, 'download', lambda *args, **kwargs: asked.append((kwargs['period'], kwargs['start']))
+                        or pd.concat({'QQQ': bars}, axis=1))
     monkeypatch.setattr(ps.time, 'sleep', lambda _: None)
-    assert ps.download_daily(['QQQ'], '4y', verbose=False)['QQQ'].equals(bars)
+    assert ps.download_daily(['QQQ'], '3mo', verbose=False)['QQQ'].equals(bars)
+    assert ps.download_daily(['QQQ'], start='2012-06-01', verbose=False)['QQQ'].equals(bars)
+    assert asked == [('3mo', None), (None, '2012-06-01')]
+
+
+# 17-0. 정렬: 일봉이 주봉보다 먼저, 같은 시간봉 안에서는 최근에 들어온 순
+def test_scan_lists_daily_setups_first(monkeypatch):
+    import quant_core.pattern_scanner as ps
+    found = {('A', '1w'): '2026-12-24', ('B', '1d'): '2026-12-10', ('C', '1d'): '2026-12-20'}
+    bars = {t: pd.DataFrame({'Open': 1.0, 'High': 1.0, 'Low': 1.0, 'Close': 1.0, 'Volume': 1.0, 'who': t},
+                            index=pd.bdate_range('2025-01-01', periods=300)) for t in 'ABC'}
+    monkeypatch.setattr(ps, 'to_weekly', lambda df: df)
+    monkeypatch.setattr(ps, 'calculate_all_indicators', lambda df: df)
+    monkeypatch.setattr(ps, 'supporting_signals', lambda df: [])
+
+    def live(df, tf):
+        entry = found.get((df['who'].iloc[0], tf))
+        return {'status': None} if entry is None else {
+            'status': 'zone', 'L': 100, 'H': 200, 'L_date': '2026-01-05', 'H_date': '2026-06-05', 'entry_date': entry,
+            'retrace': 0.8, 'swing_pct': 1.0, 'price': 120.0, 'levels': rule_levels(100, 200)}
+
+    monkeypatch.setattr(ps, 'find_live_setup', live)
+    assert [(s['ticker'], s['tf']) for s in ps.scan_universe(bars, {})['setups']] == [
+        ('C', '1d'), ('B', '1d'), ('A', '1w')]
 
 
 def test_evaluation_keeps_result_when_quotes_regress_and_retries_missing_ticker(tmp_path, monkeypatch):

@@ -18,6 +18,7 @@ from quant_core.data_loader import latest_completed_market_session
 from quant_core.exit_paper import HORIZON, PAPER_START, paper_summary
 from quant_core.pattern_scanner import (NDX_CACHE, PAPER_FILE, PLACEBO_FILE, history_summary, load_ndx_changes,
                                         universe_subset)
+from quant_core.pattern_setup import TIMEFRAMES
 from ui_styles import render_styles
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -40,9 +41,9 @@ def _money(x):
 
 
 def _group_by_ticker(setups):
-    """같은 종목이 주봉·일봉에 모두 있으면 주봉 카드 하나로 합친다."""
+    """같은 종목이 일봉·주봉에 모두 있으면 일봉 카드 하나로 합친다."""
     cards = {}
-    for s in setups:
+    for s in sorted(setups, key=lambda s: s['tf'] != '1d'):
         t = s['ticker']
         if t not in cards:
             cards[t] = dict(s, also=[])
@@ -51,7 +52,21 @@ def _group_by_ticker(setups):
     return list(cards.values())
 
 
-def _card_html(s):
+def _pct(x):
+    return '-' if x is None else f'{x:.1f}%'
+
+
+def _record_text(s, live):
+    """카드에 붙이는 성적 한 줄. 과거 시험 숫자만 보이면 실제보다 좋아 보이므로 실제 추천 성적을 먼저 쓴다."""
+    label = escape(s['tf_label'])
+    past = f'과거 시험 {_pct((s.get("base_rate") or {}).get("hit"))}'
+    if not (live or {}).get('recommendations'):
+        return f'{label} 추천이 1차 목표에 먼저 닿은 비율: 실제 결과는 아직 없음 · {past}'
+    return (f'{label} 추천이 1차 목표에 먼저 닿은 비율: <b>실제 {_pct(live["recommendation_hit_rate"])}</b> '
+            f'({live["recommendations"]}건) · 같은 날 무작위 종목 {_pct(live["hit_rate"])} · {past}')
+
+
+def _card_html(s, live=None):
     pos = s.get('position', '구간 안')
     pos_cls = {'구간 안': 'in', '구간 위': 'up', '구간 아래': 'dn'}.get(pos, '')
     badges = f'<span class="pt-b">{escape(s["tf_label"])}</span>'
@@ -74,7 +89,8 @@ def _card_html(s):
         f'구간 진입일 {escape(s["entry_date"])} · 현재 되돌림 {s["retrace"]:.2f}<br>'
         f'2차 {_money(s["t2"])} · 3차 {_money(s["t3"])} · 4차 {_money(s["t4"])}<br>'
         + (f'다음 실적 발표 {escape(s["earnings_date"])}<br>' if s.get('earnings_date') else '') +
-        f'과거 같은 조건에서 1차 목표 먼저 도달 {br.get("hit", "-")}% (아무 때나 샀을 때 {br.get("random", "-")}%)'
+        f'과거 시험(S&amp;P 500, 2013~2026년)에서 1차 목표 먼저 도달 {br.get("hit", "-")}% '
+        f'(아무 때나 샀을 때 {br.get("random", "-")}%)'
         f'</div></details>'
     )
     chart = f'https://www.tradingview.com/chart/?symbol=NASDAQ%3A{escape(s["ticker"])}'
@@ -97,6 +113,7 @@ def _card_html(s):
     </dl>
   </div>
   {sig}
+  <div class="pt-sig">{_record_text(s, live)}</div>
   <div class="pt-foot">{detail}<a href="{chart}" target="_blank" rel="noopener noreferrer">차트 보기</a></div>
 </article>"""
 
@@ -127,6 +144,22 @@ def _etf_board_html(board):
 
 # 비교할 표본이 이보다 적으면 적중률 차이를 표시하지 않는다.
 RELIABLE_DECIDED = 100
+
+
+def _timeframe_table_html(by_tf):
+    """일봉·주봉 추천의 실제 성적과 과거 시험 성적을 나란히 놓는다."""
+    rows = ''
+    for tf, cfg in TIMEFRAMES.items():
+        live = (by_tf.get(tf) or {}).get('matched') or {}
+        count = live.get('recommendations', 0)
+        rows += (f'<tr><th scope="row">{cfg["label"]}<span>{count}건</span></th>'
+                 f'<td><b>{_pct(live.get("recommendation_hit_rate"))}</b></td><td>{_pct(live.get("hit_rate"))}</td>'
+                 f'<td>{_pct(cfg["base_rate"]["hit"])}</td><td>{_pct(cfg["base_rate"]["random"])}</td></tr>')
+    return ('<table class="pt-tf"><caption>1차 목표에 손절보다 먼저 닿은 비율</caption><thead>'
+            '<tr><td></td><th colspan="2" scope="colgroup">실제 결과</th><th colspan="2" scope="colgroup">과거 시험</th></tr>'
+            '<tr><td></td><th scope="col">추천</th><th scope="col">무작위</th>'
+            '<th scope="col">추천</th><th scope="col">무작위</th></tr>'
+            f'</thead><tbody>{rows}</tbody></table>')
 
 
 def _score_text(summary, who='지금까지 추천'):
@@ -199,9 +232,10 @@ def _universe_notice(data):
 
 def _performance_summary(data, history):
     stored = data.get('summary') or {}
-    if not history or 'recommendations' in (stored.get('baseline_matched') or {}):
+    by_tf = stored.get('by_tf') or {}
+    if not history or (by_tf and all('matched' in stats for stats in by_tf.values())):
         return stored
-    # 이전 스캔 파일의 비교값도 원래 추천·비교군 기록으로 다시 계산한다.
+    # 이전 형식으로 저장된 요약이면 원래 추천·비교군 기록으로 다시 계산한다.
     placebo = _load(PLACEBO_FILE) or []
     summary = history_summary(history, placebo)
     if data.get('universe_name') == 'ndx100':
@@ -262,19 +296,22 @@ def render_pattern_tab():
         (st.warning if notice[0] else st.caption)(notice[1])
     if scanned < data.get('liquid', 0):
         st.caption(f'거래일 시세와 분석 이력이 확보된 {scanned:,}종목을 확인했습니다.')
+    hist = _load(HISTORY_FILE) or []
+    summary = _performance_summary(data, hist)
+    by_tf = summary.get('by_tf') or {}
     st.markdown('<h2 class="pt-section-title">매수 구간</h2>', unsafe_allow_html=True)
     if not cards:
         st.markdown('<div class="pt-empty">확인한 종목 중 매수 구간에 들어온 종목이 없습니다.</div>', unsafe_allow_html=True)
     for s in cards:
-        st.markdown(_card_html(s), unsafe_allow_html=True)
+        st.markdown(_card_html(s, (by_tf.get(s['tf']) or {}).get('matched')), unsafe_allow_html=True)
 
     if data.get('etf'):
         st.markdown(_etf_board_html(data['etf']), unsafe_allow_html=True)
 
-    hist = _load(HISTORY_FILE) or []
-    score = _score_line(_performance_summary(data, hist), _universe_label(data))
+    score = _score_line(summary, _universe_label(data))
+    table = _timeframe_table_html(by_tf) if by_tf else ''
     st.markdown('<section class="pt-performance"><h2 class="pt-sec">추천 성과</h2>'
-                f'<div class="pt-score">{score}</div></section>', unsafe_allow_html=True)
+                f'{table}<div class="pt-score">{score}</div></section>', unsafe_allow_html=True)
 
     watch = data.get('watch') or []
     if watch:
@@ -301,11 +338,7 @@ def render_pattern_tab():
                     '수익률': None if ret is None else round(ret * 100, 1),
                     'QQQ 대비': None if (ret is None or b is None) else round((ret - b) * 100, 1),
                 })
-            table = pd.DataFrame(rows)
-            try:
-                st.dataframe(table, hide_index=True, width='stretch')           # Streamlit 최신
-            except TypeError:
-                st.dataframe(table, hide_index=True, use_container_width=True)  # 구버전
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width='stretch')
 
     with st.expander('파는 방법 모의 비교 (가짜 돈)'):
         st.markdown(_paper_text(_load(PAPER_FILE) or []))

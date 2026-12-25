@@ -11,7 +11,7 @@ quant_core/pattern_scanner.py
    - 'nasdaq': 나스닥 상장 보통주 전체(ETF·테스트·워런트·우선주·유닛 제외)에서
      주가 $5 이상, 최근 60일 하루 거래대금 중앙값 $30M 이상(1차 거름망) →
      시가총액 MIN_MARKET_CAP(기본 $10B) 이상인 대형주만 남김
-3. 대상 종목의 4년 일봉으로 일봉(스윙 +30%)·주봉(스윙 +50%) 매수 구간 탐지
+3. 대상 종목의 HISTORY_START 이후 일봉으로 일봉(스윙 +30%)·주봉(스윙 +50%) 매수 구간 탐지
 4. 오늘 결과 -> pattern_setups.json
    새 추천 -> pattern_history.json 에 추가 (추천 당시 값은 이후 바꾸지 않는다)
 5. 과거 추천을 추천일 이후 시세로 채점해 pattern_history.json 의 'eval' 에 기록
@@ -50,6 +50,9 @@ PLACEBO_PER_REC = 3        # 진짜 추천 1건당 무작위 비교군 수
 PLACEBO_VOL_BAND = (0.67, 1.5)
 EARNINGS_WARN_DAYS = 14          # 실적 발표가 이 기간 안이면 카드에 경고   # 비교군은 변동성이 진짜 추천의 0.67~1.5배인 종목 중에서만 뽑는다
 BENCHMARK = 'QQQ'
+# 스윙은 시세의 첫 봉부터 이어서 찾으므로 시작일이 바뀌면 판정도 바뀐다. '최근 4년'처럼 매일 밀리는 창 대신
+# 과거 검증(docs/FIB_STRATEGY_STUDY.md)과 같은 날짜로 고정한다.
+HISTORY_START = '2012-06-01'
 
 # 추천 대상: 'ndx100'(나스닥100 구성종목만, 기본) | 'nasdaq'(나스닥 상장 보통주 전체 + 아래 규모 필터)
 PATTERN_UNIVERSE = os.environ.get('PATTERN_UNIVERSE', 'ndx100').strip().lower()
@@ -237,11 +240,11 @@ def load_ndx100(listed=(), today: Optional[str] = None) -> pd.DataFrame:
 # ─────────────────────────────────────────────────────────────────────────────
 # 시세
 # ─────────────────────────────────────────────────────────────────────────────
-def download_daily(tickers: List[str], period: str, batch: int = 150,
+def download_daily(tickers: List[str], period: Optional[str] = None, batch: int = 150,
                    cache_path: Optional[str] = None, verbose: bool = True,
-                   deadline: Optional[float] = None) -> Dict[str, pd.DataFrame]:
+                   deadline: Optional[float] = None, start: Optional[str] = None) -> Dict[str, pd.DataFrame]:
     """
-    yfinance 일봉을 묶음으로 받는다. cache_path 를 주면 중간 결과를 저장해 이어받을 수 있다(개발용).
+    yfinance 일봉을 묶음으로 받는다. 기간은 period('3mo' 등)나 start(시작일) 중 하나로 정한다. cache_path 를 주면 중간 결과를 저장해 이어받을 수 있다(개발용).
     deadline(time.time 기준)을 넘기면 받은 데까지만 돌려준다.
     """
     import yfinance as yf
@@ -259,7 +262,7 @@ def download_daily(tickers: List[str], period: str, batch: int = 150,
         df = None
         for attempt in range(3):
             try:
-                df = yf.download(chunk, period=period, auto_adjust=True, progress=False,
+                df = yf.download(chunk, period=period, start=start, auto_adjust=True, progress=False,
                                  threads=True, group_by='ticker')
                 break
             except Exception:
@@ -365,7 +368,7 @@ def scan_universe(full: Dict[str, pd.DataFrame], names: Dict[str, str]) -> Dict[
         if df is None or len(df) < 260:
             continue
         ind = None
-        for tf in ('1w', '1d'):
+        for tf in ('1d', '1w'):
             d = df if tf == '1d' else to_weekly(df)
             try:
                 res = find_live_setup(d, tf)
@@ -406,9 +409,9 @@ def scan_universe(full: Dict[str, pd.DataFrame], names: Dict[str, str]) -> Dict[
                     'buy_high': round(res['levels']['entry1'], 4),
                     'distance_pct': round(res['distance_to_zone'] * 100, 1),
                 })
-    # 주봉 우선, 같은 시간봉 안에서는 최근에 구간에 들어온 순
-    setups.sort(key=lambda s: (s['tf'] != '1w', -pd.Timestamp(s['entry_date']).value))
-    watch.sort(key=lambda w: (w['tf'] != '1w', w['distance_pct']))
+    # 일봉 먼저(실제 추천 성적이 주봉보다 낫다), 같은 시간봉 안에서는 최근에 구간에 들어온 순
+    setups.sort(key=lambda s: (s['tf'] != '1d', -pd.Timestamp(s['entry_date']).value))
+    watch.sort(key=lambda w: (w['tf'] != '1d', w['distance_pct']))
     return {'setups': setups, 'watch': watch}
 
 
@@ -428,7 +431,7 @@ def etf_board(etf_full: Dict[str, pd.DataFrame]) -> List[Dict[str, Any]]:
                'from_high_pct': round((price / float(d['High'].tail(252).max()) - 1) * 100, 1),
                'status': None}
         found = {}
-        for tf in ('1w', '1d'):
+        for tf in ('1d', '1w'):
             try:
                 res = find_live_setup(d if tf == '1d' else to_weekly(d), tf)
             except Exception:
@@ -673,21 +676,52 @@ def _hit_stats(items: List[Dict[str, Any]]) -> Dict[str, Any]:
             'hit_rate': round(hit / dec * 100, 1) if dec else None}
 
 
+def _one_per_signal(hist: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """일봉과 주봉이 같은 스윙을 가리켜 종목·날짜·손절·목표가 모두 같은 추천은 합칠 때 한 번만 센다 (일봉을 남긴다)."""
+    kept = {}
+    for h in sorted(hist, key=lambda h: h['tf'] != '1d'):
+        same = (h['ticker'], h['rec_date'], round(h['L'], 4), round(h['H'], 4)) if 'L' in h else id(h)
+        kept.setdefault(same, h)
+    chosen = {id(h) for h in kept.values()}
+    return [h for h in hist if id(h) in chosen]
+
+
+def _matched_baseline(hist: List[Dict[str, Any]], controls_by_rec) -> Dict[str, Any]:
+    """추천 1건과 비교군 3건이 모두 1차 목표 또는 손절로 판정된 것끼리 비교한다."""
+    recs, controls = [], []
+    for h in hist:
+        own = list(controls_by_rec.get(h.get('id'), {}).values())
+        if (_hit_stats([h])['decided'] and len(own) == PLACEBO_PER_REC
+                and _hit_stats(own)['decided'] == PLACEBO_PER_REC):
+            recs.append(h)
+            controls.extend(own)
+    return {**_hit_stats(controls), 'recommendations': len(recs),
+            'recommendation_hit_rate': _hit_stats(recs)['hit_rate']}
+
+
 def history_summary(hist: Optional[List[Dict[str, Any]]] = None,
                     placebo: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
     """
     추천 성적 요약. 적중률 = 결과가 난 추천 중 1차 목표에 손절보다 먼저 닿은 비율.
+    합계는 일봉·주봉이 똑같이 낸 추천을 한 번만 세고, by_tf 는 일봉·주봉을 따로 센다.
+    records 는 기록 파일의 전체 건수(다음 스캔이 기록이 줄지 않았는지 확인하는 기준).
     hist 를 직접 넘기면 비교군도 넘긴 것만 쓴다(파일을 읽지 않음).
     """
     from_file = hist is None
-    hist = hist if hist is not None else _load_json(HISTORY_FILE, [])
+    every = hist if hist is not None else _load_json(HISTORY_FILE, [])
+    if placebo is None:
+        placebo = _load_json(PLACEBO_FILE, []) if from_file else []
+    controls_by_rec = defaultdict(dict)
+    for p in placebo:
+        controls_by_rec[p['rec_id']].setdefault(p['ticker'], p)
+    hist = _one_per_signal(every)
     rows = []
     for h in hist:
         e = h.get('eval') or {}
         rows.append({'tf': h['tf'], 'result': e.get('result', '진행 중'), 'ret': e.get('ret'),
                      'bench': e.get('bench_ret'), 'finished': e.get('finished', False)})
     df = pd.DataFrame(rows)
-    out = {'total': len(df)}
+    out = {'total': len(df), 'records': len(every)}
     if df.empty:
         return {**out, 'hit': 0, 'stop': 0, 'open': 0, 'hit_rate': None}
     decided = df[df.result.isin(['적중', '손절'])]
@@ -705,34 +739,17 @@ def history_summary(hist: Optional[List[Dict[str, Any]]] = None,
         if len(fb):
             out['avg_excess'] = round(float((fb.ret - fb.bench).mean() * 100), 2)
         out['finished'] = int(len(fin))
-    by_tf = {}
-    for tf, g in df.groupby('tf'):
-        dg = g[g.result.isin(['적중', '손절'])]
-        by_tf[tf] = {'total': int(len(g)), 'decided': int(len(dg)),
-                     'hit_rate': round(float((dg.result == '적중').mean() * 100), 1) if len(dg) else None}
-    out['by_tf'] = by_tf
+    out['by_tf'] = {}
+    for tf in sorted({h['tf'] for h in every}):
+        group = [h for h in every if h['tf'] == tf]
+        stats = _hit_stats(group)
+        out['by_tf'][tf] = {'total': len(group), 'decided': stats['decided'], 'hit_rate': stats['hit_rate'],
+                            'matched': _matched_baseline(group, controls_by_rec)}
 
     # 무작위 비교군 (같은 날짜들의 위약)
-    if placebo is None:
-        placebo = _load_json(PLACEBO_FILE, []) if from_file else []
     if placebo:
         out['baseline'] = {'total': len(placebo), **_hit_stats(placebo)}
-    controls_by_rec = defaultdict(dict)
-    for p in placebo:
-        controls_by_rec[p['rec_id']].setdefault(p['ticker'], p)
-    matched_recs, matched_controls = [], []
-    for h in hist:
-        if (h.get('eval') or {}).get('result') not in ('적중', '손절'):
-            continue
-        controls = list(controls_by_rec.get(h.get('id'), {}).values())
-        if len(controls) == PLACEBO_PER_REC and _hit_stats(controls)['decided'] == PLACEBO_PER_REC:
-            matched_recs.append(h)
-            matched_controls.extend(controls)
-    out['baseline_matched'] = {
-        **_hit_stats(matched_controls),
-        'recommendations': len(matched_recs),
-        'recommendation_hit_rate': _hit_stats(matched_recs)['hit_rate'],
-    }
+    out['baseline_matched'] = _matched_baseline(hist, controls_by_rec)
     return out
 
 
@@ -820,10 +837,11 @@ def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True,
         picked = _select_wide_nasdaq(uni, cache_dir, verbose)
         liquid, cap_mode, n_universe = picked['tickers'], picked['mode'], len(uni)
 
-    c_full = os.path.join(cache_dir, 'nasdaq_4y.pkl') if cache_dir else None
+    c_full = os.path.join(cache_dir, 'nasdaq_daily.pkl') if cache_dir else None
     etf_tickers = [t for t, _ in ETF_WATCHLIST]
     extra = [t for t in etf_tickers + [BENCHMARK] if t not in liquid]       # QQQ 는 벤치마크이자 ETF
-    quotes = download_daily(liquid + list(dict.fromkeys(extra)), '4y', cache_path=c_full, verbose=verbose)
+    quotes = download_daily(liquid + list(dict.fromkeys(extra)), start=HISTORY_START, cache_path=c_full,
+                            verbose=verbose)
     bench_df = quotes.get(BENCHMARK)
     if bench_df is None or bench_df.empty:
         raise RuntimeError(f'{BENCHMARK} 일봉이 없어 스캔 기준일을 확인할 수 없습니다.')

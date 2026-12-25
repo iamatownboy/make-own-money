@@ -7,7 +7,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from quant_core.pattern_scanner import history_summary, universe_subset
-from pattern_tab import _score_line, _universe_notice, RELIABLE_DECIDED
+from pattern_tab import (_group_by_ticker, _performance_summary, _record_text, _score_line,
+                         _timeframe_table_html, _universe_notice, RELIABLE_DECIDED)
 
 
 def _rec(i, ticker, result, tf='1d'):
@@ -71,6 +72,39 @@ def test_subset_with_no_records_is_empty_not_error():
     hist, placebo = _data()
     cur = history_summary(*universe_subset(hist, placebo, ['NOPE']))
     assert cur['total'] == 0 and cur['hit_rate'] is None
+
+
+def test_card_uses_the_daily_setup_when_both_timeframes_match():
+    weekly = {'ticker': 'AAA', 'tf': '1w', 'tf_label': '주봉'}
+    daily = {'ticker': 'AAA', 'tf': '1d', 'tf_label': '일봉'}
+    cards = _group_by_ticker([weekly, {'ticker': 'BBB', 'tf': '1w', 'tf_label': '주봉'}, daily])
+    assert [(c['ticker'], c['tf'], c['also']) for c in cards] == [('AAA', '1d', ['주봉']), ('BBB', '1w', [])]
+
+
+def test_card_shows_the_live_result_next_to_the_backtest():
+    setup = {'tf_label': '주봉', 'base_rate': {'hit': 48.1, 'random': 38.0}}
+    text = _record_text(setup, {'recommendations': 27, 'recommendation_hit_rate': 22.2, 'hit_rate': 22.2})
+    assert '<b>실제 22.2%</b> (27건)' in text and '무작위 종목 22.2%' in text
+    assert text.index('실제') < text.index('과거 시험 48.1%')
+    for nothing in (None, {}, {'recommendations': 0}):
+        assert '아직 없음' in _record_text(setup, nothing) and '과거 시험 48.1%' in _record_text(setup, nothing)
+
+
+def test_timeframe_table_lists_both_rows_even_without_results():
+    html = _timeframe_table_html({'1d': {'matched': {'recommendations': 83, 'recommendation_hit_rate': 38.6,
+                                                     'hit_rate': 29.3}}})
+    daily, weekly = html.split('주봉')
+    assert '83건' in daily and '38.6%' in daily and '29.3%' in daily and '46.0%' in daily
+    assert '0건' in weekly and '48.1%' in weekly and '<b>-</b>' in weekly
+
+
+def test_summary_saved_in_the_old_format_is_recalculated(monkeypatch):
+    hist, placebo = _data()
+    monkeypatch.setattr('pattern_tab._load', lambda path: placebo)
+    old = {'summary': {'total': 999, 'by_tf': {'1d': {'total': 999}}, 'baseline_matched': {'recommendations': 9}}}
+    assert _performance_summary(old, hist)['by_tf']['1d']['matched']['recommendations'] == 5
+    new = {'summary': history_summary(hist, placebo)}
+    assert _performance_summary(new, hist) is new['summary']
 
 
 def test_score_line_without_current_is_unchanged_legacy_text():

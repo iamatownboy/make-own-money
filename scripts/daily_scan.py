@@ -38,7 +38,7 @@ def check_records_intact():
     파일이 지워지거나 잘리거나 옛 버전으로 덮인 채 이어 쓰면 사라진 기록을 되찾기 어렵다.
     """
     summary = (_read_json(SETUPS_FILE) or {}).get('summary') or {}
-    expected = ((PATTERN_HISTORY_FILE, summary.get('total')),
+    expected = ((PATTERN_HISTORY_FILE, summary.get('records', summary.get('total'))),
                 (PLACEBO_FILE, (summary.get('baseline') or {}).get('total')),
                 (SCORE_HISTORY_FILE, (_read_json(RECOMMENDATION_CACHE_FILE) or {}).get('history_total')))
     for path, count in expected:
