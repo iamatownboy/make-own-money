@@ -401,7 +401,8 @@ def test_load_ndx100_saves_list_and_falls_back(tmp_path, monkeypatch):
 #     ETF 는 현황판에만 쓰고 주식 스캔·비교군 풀에는 섞이지 않는다
 def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
     import quant_core.pattern_scanner as ps
-    for attr, name in (('SETUPS_FILE', 's.json'), ('HISTORY_FILE', 'h.json'), ('PLACEBO_FILE', 'p.json')):
+    for attr, name in (('SETUPS_FILE', 's.json'), ('HISTORY_FILE', 'h.json'), ('PLACEBO_FILE', 'p.json'),
+                       ('PAPER_FILE', 'e.json')):
         monkeypatch.setattr(ps, attr, str(tmp_path / name))
     monkeypatch.setattr(ps, 'PATTERN_UNIVERSE', 'ndx100')
     monkeypatch.setattr(ps, 'ETF_WATCHLIST', [('QQQ', '나스닥100'), ('GLD', '금')])    # QQQ = 벤치마크이기도 함

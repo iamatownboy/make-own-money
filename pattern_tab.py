@@ -14,7 +14,8 @@ from html import escape
 import streamlit as st
 
 from quant_core.data_loader import latest_completed_market_session
-from quant_core.pattern_scanner import NDX_CACHE, PLACEBO_FILE, history_summary, universe_subset
+from quant_core.exit_paper import HORIZON, PAPER_START, paper_summary
+from quant_core.pattern_scanner import NDX_CACHE, PAPER_FILE, PLACEBO_FILE, history_summary, universe_subset
 from ui_styles import render_styles
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -195,6 +196,29 @@ def _performance_summary(data, history):
     return summary
 
 
+def _paper_text(records):
+    """파는 방법 모의 비교. 추천이나 추천 성과에는 쓰지 않는다."""
+    lines = [f'{PAPER_START} 이후 추천을 다음 거래일 시가에 샀다고 가정하고, 현행 방법과 추적 손절을 '
+             f'가짜 돈으로 비교합니다. 매수 후 {HORIZON}거래일이 지나야 채점이 끝나며, '
+             '먼저 판 돈은 QQQ에 둔 것으로 계산합니다.']
+    if not records:
+        return lines[0] + '\n\n아직 기록된 추천이 없습니다.'
+    summary = paper_summary(records)
+    for tf, label in (('1d', '일봉'), ('1w', '주봉 (과거 시험 없음)')):
+        row = summary[tf]
+        if not row['total']:
+            continue
+        lines.append(f'**{label}** 추천 {row["total"]}건 · 매수하지 않음 {row["skipped"]}건')
+        for status, name in (('done', '채점 완료'), ('open', '진행 중 (중간 점수)')):
+            g = row[status]
+            if g['n']:
+                lines.append(f'{name} {g["n"]}건, QQQ 대비 평균: 현행 {g["current"]:+.2f}%p / '
+                             f'추적 손절 {g["trail"]:+.2f}%p')
+    if sum(row['done']['n'] for row in summary.values()) < RELIABLE_DECIDED:
+        lines.append(f'채점 완료가 {RELIABLE_DECIDED}건이 되기 전에는 참고만 하세요.')
+    return '\n\n'.join(lines)
+
+
 def render_pattern_tab():
     render_styles("pattern.css")
     data = _load(SETUPS_FILE)
@@ -262,6 +286,9 @@ def render_pattern_tab():
                 st.dataframe(table, hide_index=True, width='stretch')           # Streamlit 최신
             except TypeError:
                 st.dataframe(table, hide_index=True, use_container_width=True)  # 구버전
+
+    with st.expander('파는 방법 모의 비교 (가짜 돈)'):
+        st.markdown(_paper_text(_load(PAPER_FILE) or []))
 
     st.markdown(
         '<div class="pt-note">규칙: 저점→고점 스윙 후 0.786~0.886 분할 매수 · 원래 저점(1) 이탈 시 손절 · '

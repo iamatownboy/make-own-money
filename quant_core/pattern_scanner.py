@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 from .data_loader import clean_ohlcv, last_session_date, latest_completed_market_session
+from .exit_paper import PAPER_START, update_paper
 from .indicators import calculate_all_indicators
 from .pattern_setup import (TIMEFRAMES, find_live_setup, supporting_signals, to_weekly,
                             evaluate_recommendation)
@@ -41,6 +42,7 @@ UNIVERSE_CACHE = os.path.join(ROOT, 'data', 'universes', 'nasdaq_listed.csv')
 SETUPS_FILE = os.path.join(ROOT, 'pattern_setups.json')
 HISTORY_FILE = os.path.join(ROOT, 'pattern_history.json')
 PLACEBO_FILE = os.path.join(ROOT, 'pattern_placebo.json')
+PAPER_FILE = os.path.join(ROOT, 'pattern_exit_paper.json')   # 파는 방법 모의 비교 (exit_paper.py)
 PLACEBO_PER_REC = 3        # 진짜 추천 1건당 무작위 비교군 수
 PLACEBO_VOL_BAND = (0.67, 1.5)
 EARNINGS_WARN_DAYS = 14          # 실적 발표가 이 기간 안이면 카드에 경고   # 비교군은 변동성이 진짜 추천의 0.67~1.5배인 종목 중에서만 뽑는다
@@ -535,6 +537,25 @@ def evaluate_placebos(full: Dict[str, pd.DataFrame], bench: Optional[pd.Series],
     return pl
 
 
+def update_paper_file(hist: List[Dict[str, Any]], full: Dict[str, pd.DataFrame], bench: pd.DataFrame) -> int:
+    """파는 방법 모의 비교 기록을 갱신한다. 파일이 깨져 있으면 덮어쓰지 않고 예외를 낸다."""
+    records = []
+    if os.path.exists(PAPER_FILE):
+        with open(PAPER_FILE, encoding='utf-8') as f:
+            records = json.load(f)
+    known = {r['id'] for r in records}
+    active = {r['ticker'] for r in records if (r.get('eval') or {}).get('status') not in ('done', 'skipped')}
+    active |= {h['ticker'] for h in hist if h['rec_date'] >= PAPER_START and h['id'] not in known}
+    missing = sorted(t for t in active if full.get(t) is None or full[t].empty)
+    extra = download_daily(missing, '4y', verbose=False) if missing else {}
+    quotes = {**full, **{t: d.loc[:bench.index[-1]] for t, d in extra.items() if not d.empty}}
+    records = update_paper(records, hist, quotes, bench)
+    temporary = PAPER_FILE + '.tmp'
+    _save_json(temporary, records)
+    os.replace(temporary, PAPER_FILE)
+    return len(records)
+
+
 def _hit_stats(items: List[Dict[str, Any]]) -> Dict[str, Any]:
     res = [(i.get('eval') or {}).get('result', '진행 중') for i in items]
     hit, stop = res.count('적중'), res.count('손절')
@@ -724,6 +745,12 @@ def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True,
     hist = evaluate_history(full, bench)
     ensure_placebos([h for h in hist if h['rec_date'] == rec_date], current, list(current))
     placebo = evaluate_placebos(full, bench)
+    try:
+        n_paper = update_paper_file(hist, full, bench_df)
+        if verbose:
+            print(f"  [모의] 파는 방법 비교 {n_paper}건")
+    except Exception as exc:          # 모의 기록 문제로 본 스캔을 멈추지 않는다
+        print(f"  [모의] 파는 방법 비교 갱신 실패: {exc}")
     summary = history_summary(hist, placebo)
     if ndx_mode:
         # 추천 대상이 소형주 포함 -> 시총 $10B+ -> 나스닥100 으로 바뀌어 옛 기록이 섞여 있다.
