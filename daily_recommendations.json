@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-23",
-  "updated_at": "2026-12-24 02:37:11",
+  "date": "2026-12-24",
+  "updated_at": "2026-12-25 02:34:41",
   "recommendations": [],
   "scan_diagnostics": {
     "scanned": 82,
@@ -10,48 +10,48 @@
       {
         "ticker": "TXN",
         "name": "텍사스 인스트루먼트",
-        "total_score": 68,
-        "risk_reward_ratio": 0.81,
+        "total_score": 73,
+        "risk_reward_ratio": 0.84,
         "blockers": [
-          "손익비 0.81/1.20"
+          "손익비 0.84/1.20"
         ]
       },
       {
         "ticker": "MU",
         "name": "마이크론",
         "total_score": 61,
-        "risk_reward_ratio": 1.72,
+        "risk_reward_ratio": 1.92,
         "blockers": [
           "점수 61/68"
         ]
       },
       {
-        "ticker": "AAPL",
-        "name": "애플",
-        "total_score": 53,
-        "risk_reward_ratio": 1.65,
+        "ticker": "MELI",
+        "name": "메르카도리브레",
+        "total_score": 61,
+        "risk_reward_ratio": 1.38,
         "blockers": [
-          "점수 53/68"
+          "점수 61/68"
         ]
       },
       {
-        "ticker": "AMD",
-        "name": "AMD",
-        "total_score": 53,
-        "risk_reward_ratio": 0.72,
+        "ticker": "GOOGL",
+        "name": "알파벳 (구글)",
+        "total_score": 56,
+        "risk_reward_ratio": 0.93,
         "blockers": [
-          "점수 53/68",
-          "손익비 0.72/1.20"
+          "점수 56/68",
+          "손익비 0.93/1.20"
         ]
       },
       {
-        "ticker": "ARM",
-        "name": "ARM 홀딩스",
-        "total_score": 53,
-        "risk_reward_ratio": 0.84,
+        "ticker": "VRTX",
+        "name": "버텍스 파마슈티컬",
+        "total_score": 56,
+        "risk_reward_ratio": 0.93,
         "blockers": [
-          "점수 53/68",
-          "손익비 0.84/1.20"
+          "점수 56/68",
+          "손익비 0.93/1.20"
         ]
       }
     ]
