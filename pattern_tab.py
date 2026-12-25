@@ -9,13 +9,15 @@ pattern_tab.py
 import csv
 import json
 import os
+from datetime import date
 from html import escape
 
 import streamlit as st
 
 from quant_core.data_loader import latest_completed_market_session
 from quant_core.exit_paper import HORIZON, PAPER_START, paper_summary
-from quant_core.pattern_scanner import NDX_CACHE, PAPER_FILE, PLACEBO_FILE, history_summary, universe_subset
+from quant_core.pattern_scanner import (NDX_CACHE, PAPER_FILE, PLACEBO_FILE, history_summary, load_ndx_changes,
+                                        universe_subset)
 from ui_styles import render_styles
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -178,6 +180,23 @@ def _universe_label(data):
     return f'나스닥 시총 ${cap / 1e9:.0f}B 이상 대형주' if cap else '나스닥 상장 종목'
 
 
+# 나스닥100 명단을 이만큼 확인하지 못하면 화면에 경고한다.
+UNIVERSE_STALE_DAYS = 14
+
+
+def _universe_notice(data):
+    """이번 스캔에서 나스닥100 명단을 새로 확인하지 못했으면 (경고 여부, 문구), 확인했으면 None."""
+    if data.get('universe_source') != 'saved':
+        return None
+    checked = data.get('universe_checked')
+    days = (date.fromisoformat(data['date']) - date.fromisoformat(checked)).days if checked else None
+    if days is not None and days < UNIVERSE_STALE_DAYS:
+        return False, f'나스닥100 명단은 {checked}에 마지막으로 확인한 것을 사용했습니다.'
+    since = f'{checked} 이후 {days}일째' if checked else '한동안'
+    return True, (f'나스닥100 명단을 {since} 확인하지 못했습니다. 새로 들어온 종목이 빠지거나, '
+                  '지수에서 나간 종목이 추천될 수 있어요.')
+
+
 def _performance_summary(data, history):
     stored = data.get('summary') or {}
     if not history or 'recommendations' in (stored.get('baseline_matched') or {}):
@@ -192,7 +211,7 @@ def _performance_summary(data, history):
         except (OSError, KeyError):
             summary['current'] = stored.get('current')
         else:
-            summary['current'] = history_summary(*universe_subset(history, placebo, tickers))
+            summary['current'] = history_summary(*universe_subset(history, placebo, tickers, load_ndx_changes()))
     return summary
 
 
@@ -238,8 +257,9 @@ def render_pattern_tab():
         st.warning(f'최신 거래일({latest}) 시세가 아직 반영되지 않았습니다. '
                    f'아래 가격과 매수 구간은 {data["date"]} 종가 기준이라 실제와 다를 수 있어요.')
     scanned = data.get('scanned', data.get('liquid', 0))
-    if data.get('universe_from_cache'):
-        st.warning('나스닥100 구성종목을 새로 받지 못해 마지막으로 저장한 목록을 사용했습니다.')
+    notice = _universe_notice(data)
+    if notice:
+        (st.warning if notice[0] else st.caption)(notice[1])
     if scanned < data.get('liquid', 0):
         st.caption(f'거래일 시세와 분석 이력이 확보된 {scanned:,}종목을 확인했습니다.')
     st.markdown('<h2 class="pt-section-title">매수 구간</h2>', unsafe_allow_html=True)

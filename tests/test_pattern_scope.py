@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from quant_core.pattern_scanner import history_summary, universe_subset
-from pattern_tab import _score_line, RELIABLE_DECIDED
+from pattern_tab import _score_line, _universe_notice, RELIABLE_DECIDED
 
 
 def _rec(i, ticker, result, tf='1d'):
@@ -34,6 +34,26 @@ def test_universe_subset_keeps_only_current_tickers_and_their_placebos():
     assert [x['ticker'] for x in h] == ['AAPL', 'MSFT', 'NVDA']
     # 비교군은 비교군 종목(ZZZ)이 아니라 딸린 추천 기준으로 걸러진다
     assert {x['rec_id'] for x in p} == {x['id'] for x in h}
+
+
+def test_subset_uses_the_membership_on_the_recommendation_day():
+    """지수에서 빠진 종목도 추천한 날 구성종목이었으면 성적에 남고, 들어오기 전 추천은 넣지 않는다."""
+    changes = [{'date': '2026-12-21', 'action': 'removed', 'ticker': 'GONE'},
+               {'date': '2026-12-21', 'action': 'added', 'ticker': 'NEW'}]
+    hist = [_rec(1, 'AAPL', '적중'), _rec(2, 'GONE', '손절'), _rec(3, 'NEW', '적중'),
+            dict(_rec(4, 'NEW', '손절'), rec_date='2026-12-22'), dict(_rec(5, 'GONE', '적중'), rec_date='2026-12-22')]
+    kept, _ = universe_subset(hist, [], ['AAPL', 'NEW'], changes)
+    assert [h['id'] for h in kept] == ['AAPL|1d|1', 'GONE|1d|2', 'NEW|1d|4']
+
+
+def test_universe_notice_escalates_when_the_list_was_not_checked_for_long():
+    data = {'date': '2026-12-24', 'universe_source': 'saved', 'universe_checked': '2026-12-21'}
+    assert _universe_notice(dict(data, universe_source='wikipedia')) is None
+    assert _universe_notice({'date': '2026-12-24'}) is None                     # 이 값이 없던 옛 스캔 결과
+    assert _universe_notice(data)[0] is False
+    warn, text = _universe_notice(dict(data, universe_checked='2026-10-10'))
+    assert warn and '2026-10-10 이후 75일째' in text
+    assert _universe_notice(dict(data, universe_checked=None))[0] is True
 
 
 def test_subset_summary_ignores_other_universe_records():

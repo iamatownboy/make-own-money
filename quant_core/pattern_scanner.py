@@ -5,8 +5,9 @@ quant_core/pattern_scanner.py
 흐름
 ----
 1. 대상 종목 정하기 (환경변수 PATTERN_UNIVERSE)
-   - 'ndx100'(기본): 나스닥 공식 API의 나스닥100 구성종목. 지수 개편·중간 교체를 따라가도록 매번 받아오고,
-     실패하면 마지막으로 저장한 목록(ndx100_current.csv)을 쓴다. 전부 대형·고유동성이라 별도 필터는 없다.
+   - 'ndx100'(기본): 나스닥100 구성종목. 지수 개편·중간 교체를 따라가도록 매번 나스닥 공식 API → 위키백과
+     순으로 확인하고, 둘 다 실패하면 마지막으로 저장한 목록(ndx100_current.csv)을 쓴다. 바뀐 종목은
+     ndx100_changes.csv 에 남긴다. 전부 대형·고유동성이라 별도 필터는 없다.
    - 'nasdaq': 나스닥 상장 보통주 전체(ETF·테스트·워런트·우선주·유닛 제외)에서
      주가 $5 이상, 최근 60일 하루 거래대금 중앙값 $30M 이상(1차 거름망) →
      시가총액 MIN_MARKET_CAP(기본 $10B) 이상인 대형주만 남김
@@ -16,8 +17,10 @@ quant_core/pattern_scanner.py
 5. 과거 추천을 추천일 이후 시세로 채점해 pattern_history.json 의 'eval' 에 기록
 """
 
+import csv
 import io
 import os
+import re
 import json
 import time
 import pickle
@@ -51,8 +54,16 @@ BENCHMARK = 'QQQ'
 # 추천 대상: 'ndx100'(나스닥100 구성종목만, 기본) | 'nasdaq'(나스닥 상장 보통주 전체 + 아래 규모 필터)
 PATTERN_UNIVERSE = os.environ.get('PATTERN_UNIVERSE', 'ndx100').strip().lower()
 NDX_URL = 'https://api.nasdaq.com/api/quote/list-type/nasdaq100'
+# 공식 API 가 막혔을 때 쓰는 위키백과 구성종목 표. 누구나 고칠 수 있어서 이틀 동안 그대로 남아 있던 판만 읽는다.
+NDX_WIKI_URL = ('https://en.wikipedia.org/w/api.php?action=query&prop=revisions&redirects=1'
+                '&titles=List_of_NASDAQ-100_companies&rvprop=content&rvslots=main&rvlimit=1&rvdir=older'
+                '&format=json&formatversion=2&rvstart=')
+NDX_WIKI_SETTLE_HOURS = 48
 NDX_CACHE = os.path.join(ROOT, 'data', 'universes', 'ndx100_current.csv')
+NDX_CHANGES = os.path.join(ROOT, 'data', 'universes', 'ndx100_changes.csv')     # 편입·편출 기록
 NDX_MIN_SYMBOLS = 90                  # 이보다 적게 오면 응답이 깨진 것으로 보고 저장해 둔 목록을 쓴다
+NDX_MAX_SWAPS = 15                    # 연말 정기 개편도 10개 안팎이다. 이보다 많이 바뀐 목록은 믿지 않는다
+NDX_UNDO_DAYS = 14                    # 이 기간 안의 교체를 되돌리는 위키백과 목록은 낡은 것으로 본다
 
 # 지수·섹터 ETF 현황판 (전부 레버리지 없는 1배). 화면에 현황만 보여주고 추천 기록·적중률·비교군에는 넣지 않는다.
 # 주식 규칙(스윙 +30% / 주봉 +50%)이 1배 지수 ETF에서는 거의 뜨지 않고 기준을 낮추면 무작위 진입보다 성적이
@@ -112,25 +123,114 @@ def parse_ndx100(raw: str) -> pd.DataFrame:
     return d.reset_index(drop=True)
 
 
-def load_ndx100() -> pd.DataFrame:
-    """나스닥100 구성종목. 조회 실패·응답 이상 시 마지막으로 저장한 목록을 쓴다."""
-    try:
-        req = urllib.request.Request(NDX_URL, headers={'User-Agent': 'Mozilla/5.0',
-                                                       'Accept': 'application/json'})
-        out = parse_ndx100(urllib.request.urlopen(req, timeout=30).read().decode('utf-8', 'ignore'))
-        if len(out) < NDX_MIN_SYMBOLS:
-            raise ValueError(f"구성종목이 {len(out)}개뿐")
+def parse_ndx100_wiki(raw: str) -> pd.DataFrame:
+    """위키백과 API 응답(JSON)의 구성종목 표에서 종목 목록을 뽑는다."""
+    text = json.loads(raw)['query']['pages'][0]['revisions'][0]['slots']['main']['content']
+    rows = []
+    for line in text.split('id="constituents"', 1)[1].split('\n|}', 1)[0].split('\n'):
+        cells = [c.strip() for c in line.lstrip('|').split('||')]
+        if line.startswith('|') and len(cells) > 1 and re.fullmatch(r'[A-Z]{1,5}', cells[0]):
+            name = re.sub(r'\[\[(?:[^\]|]*\|)?([^\]]*)\]\]', r'\1', cells[1])     # [[문서|표시]] -> 표시
+            rows.append({'ticker': cells[0], 'name': re.sub(r'<[^>]*>|\{\{.*?\}\}', '', name).strip()})
+    return pd.DataFrame(rows, columns=['ticker', 'name']).drop_duplicates('ticker').reset_index(drop=True)
+
+
+def _get_text(url: str, user_agent: str) -> str:
+    req = urllib.request.Request(url, headers={'User-Agent': user_agent, 'Accept': 'application/json'})
+    return urllib.request.urlopen(req, timeout=30).read().decode('utf-8', 'ignore')
+
+
+def _fetch_ndx100_wiki() -> pd.DataFrame:
+    settled = pd.Timestamp.now(tz='UTC') - pd.Timedelta(hours=NDX_WIKI_SETTLE_HOURS)
+    return parse_ndx100_wiki(_get_text(NDX_WIKI_URL + settled.strftime('%Y-%m-%dT%H:%M:%SZ'), 'index-list-check/1.0'))
+
+
+def load_ndx_changes() -> List[Dict[str, str]]:
+    """나스닥100 편입(added)·편출(removed) 기록."""
+    if not os.path.exists(NDX_CHANGES):
+        return []
+    with open(NDX_CHANGES, encoding='utf-8') as f:
+        return list(csv.DictReader(f))
+
+
+def ndx_members_on(date: str, tickers, changes: List[Dict[str, str]]) -> set:
+    """date 당시의 구성종목. 지금 목록(tickers)에서 그 뒤에 일어난 교체를 최근 것부터 되돌린다."""
+    members = set(tickers)
+    for c in sorted(changes, key=lambda c: c['date'], reverse=True):
+        if c['date'] <= date:
+            break
+        if c['action'] == 'added':
+            members.discard(c['ticker'])
+        else:
+            members.add(c['ticker'])
+    return members
+
+
+def _check_ndx100(new: pd.DataFrame, stored: Optional[pd.DataFrame]) -> None:
+    """종목 수나 바뀐 폭이 이상하면 ValueError."""
+    if len(new) < NDX_MIN_SYMBOLS:
+        raise ValueError(f"구성종목이 {len(new)}개뿐")
+    if stored is not None:
+        added, removed = set(new.ticker) - set(stored.ticker), set(stored.ticker) - set(new.ticker)
+        if max(len(added), len(removed)) > NDX_MAX_SWAPS:
+            raise ValueError(f"한 번에 {len(added)}개 편입·{len(removed)}개 편출")
+
+
+def _check_ndx100_wiki(new: pd.DataFrame, stored: pd.DataFrame, listed: set, today: str) -> None:
+    """위키백과는 공식 자료가 아니므로 새 종목이 실제 상장 종목인지, 최근 교체를 되돌리지 않는지 더 본다."""
+    changed = set(new.ticker) ^ set(stored.ticker)
+    unknown = (set(new.ticker) - set(stored.ticker)) - listed
+    if unknown:
+        raise ValueError(f"나스닥 상장 목록에 없는 종목 {sorted(unknown)}")
+    since = str((pd.Timestamp(today) - pd.Timedelta(days=NDX_UNDO_DAYS)).date())
+    undone = changed & {c['ticker'] for c in load_ndx_changes() if c['date'] >= since}
+    if undone:
+        raise ValueError(f"최근 교체를 되돌리는 낡은 목록 {sorted(undone)}")
+
+
+def _store_ndx100(new: pd.DataFrame, stored: Optional[pd.DataFrame], today: str) -> pd.DataFrame:
+    """종목이 바뀌었을 때만 목록을 저장하고 편입·편출을 기록한다. 이미 있던 종목의 이름은 그대로 둔다."""
+    if stored is None:
         os.makedirs(os.path.dirname(NDX_CACHE), exist_ok=True)
-        out.to_csv(NDX_CACHE, index=False)
-        out.attrs['universe_from_cache'] = False
-        return out
+        new.to_csv(NDX_CACHE, index=False)
+        return new
+    before, after = dict(zip(stored.ticker, stored.name)), dict(zip(new.ticker, new.name))
+    if set(before) == set(after):
+        return stored
+    rows = [{'date': today, 'action': 'added', 'ticker': t, 'name': after[t]} for t in sorted(set(after) - set(before))]
+    rows += [{'date': today, 'action': 'removed', 'ticker': t, 'name': before[t]} for t in sorted(set(before) - set(after))]
+    print("  [나스닥100] 구성종목 변경: " + ', '.join(('+' if r['action'] == 'added' else '-') + r['ticker'] for r in rows))
+    out = pd.DataFrame({'ticker': list(after), 'name': [before.get(t, n) for t, n in after.items()]})
+    out.to_csv(NDX_CACHE, index=False)
+    pd.DataFrame(load_ndx_changes() + rows).to_csv(NDX_CHANGES, index=False)
+    return out
+
+
+def load_ndx100(listed=(), today: Optional[str] = None) -> pd.DataFrame:
+    """
+    나스닥100 구성종목. 공식 API -> 위키백과 -> 마지막으로 저장한 목록 순으로 쓴다.
+    listed 는 나스닥 상장 종목(위키백과 검증용), today 는 교체를 기록할 날짜.
+    attrs['universe_source'] 는 'nasdaq' | 'wikipedia' | 'saved', 'saved' 면 이번에 확인하지 못했다는 뜻이다.
+    """
+    today = today or str(datetime.now().date())
+    stored = pd.read_csv(NDX_CACHE) if os.path.exists(NDX_CACHE) else None
+    try:
+        new, source = parse_ndx100(_get_text(NDX_URL, 'Mozilla/5.0')), 'nasdaq'
+        _check_ndx100(new, stored)
     except Exception as exc:
-        if os.path.exists(NDX_CACHE):
-            print(f"  [나스닥100] 목록 조회 실패({exc}) -> 저장된 목록 사용")
-            cached = pd.read_csv(NDX_CACHE)
-            cached.attrs['universe_from_cache'] = True
-            return cached
-        raise
+        if stored is None:
+            raise
+        print(f"  [나스닥100] 공식 목록 조회 실패({exc}) -> 위키백과 확인")
+        try:
+            new, source = _fetch_ndx100_wiki(), 'wikipedia'
+            _check_ndx100(new, stored)
+            _check_ndx100_wiki(new, stored, set(listed), today)
+        except Exception as wiki_exc:
+            print(f"  [나스닥100] 위키백과 목록도 쓸 수 없음({wiki_exc}) -> 저장된 목록 사용")
+            new, source = stored, 'saved'
+    out = _store_ndx100(new, stored, today)
+    out.attrs['universe_source'] = source
+    return out
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -628,10 +728,14 @@ def history_summary(hist: Optional[List[Dict[str, Any]]] = None,
 
 
 def universe_subset(hist: List[Dict[str, Any]], placebo: List[Dict[str, Any]],
-                    tickers) -> Any:
-    """지금 추천 대상(tickers)에 속한 종목의 추천 기록과, 그 추천에 딸린 비교군만 남긴다."""
-    keep = set(tickers)
-    sub = [h for h in hist if h['ticker'] in keep]
+                    tickers, changes: List[Dict[str, str]] = ()) -> Any:
+    """
+    추천 대상(tickers)에 속한 종목의 추천 기록과, 그 추천에 딸린 비교군만 남긴다.
+    changes(편입·편출 기록)를 주면 추천한 날의 구성종목을 기준으로 고른다. 지금 명단으로만 고르면
+    지수에서 빠진 종목의 옛 추천이 성적에서 함께 사라진다.
+    """
+    members = {d: ndx_members_on(d, tickers, changes) for d in {h['rec_date'] for h in hist}}
+    sub = [h for h in hist if h['ticker'] in members[h['rec_date']]]
     ids = {h['id'] for h in sub}
     return sub, [p for p in placebo if p['rec_id'] in ids]
 
@@ -687,17 +791,20 @@ def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True,
     매일 스캔 진입점. cache_dir 를 주면 다운로드를 캐시해 이어받는다(개발·로컬 테스트용).
     """
     t0 = time.time()
+    session = (latest_completed_market_session() if expected_session is None
+               else pd.Timestamp(expected_session).normalize())
+    rec_date = str(session.date())
     uni = load_nasdaq_universe()          # 종목 이름 표시용 + 'nasdaq' 모드의 후보
     names = dict(zip(uni.ticker, uni.name))
     ndx_mode = PATTERN_UNIVERSE != 'nasdaq'
-    universe_from_cache = False
+    universe_source = 'nasdaq'
     if ndx_mode:
-        ndx = load_ndx100()
+        ndx = load_ndx100(listed=uni.ticker, today=rec_date)
         names = {**dict(zip(ndx.ticker, ndx.name)), **names}
         liquid, cap_mode, n_universe = list(ndx.ticker), 'ndx100', len(ndx)
-        universe_from_cache = ndx.attrs.get('universe_from_cache', False)
+        universe_source = ndx.attrs.get('universe_source', 'nasdaq')
         if verbose:
-            print(f"  [1/4] 나스닥100 구성종목 {len(liquid)}개 (유동성·시총 필터 없음)")
+            print(f"  [1/4] 나스닥100 구성종목 {len(liquid)}개 (출처 {universe_source}, 유동성·시총 필터 없음)")
     else:
         if verbose:
             print(f"  [1/4] 나스닥 보통주 {len(uni):,}개")
@@ -711,13 +818,10 @@ def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True,
     bench_df = quotes.get(BENCHMARK)
     if bench_df is None or bench_df.empty:
         raise RuntimeError(f'{BENCHMARK} 일봉이 없어 스캔 기준일을 확인할 수 없습니다.')
-    session = (latest_completed_market_session() if expected_session is None
-               else pd.Timestamp(expected_session).normalize())
     if session not in bench_df.index:
         raise RuntimeError(f'{BENCHMARK}의 {session.date()} 일봉이 아직 반영되지 않았습니다.')
     bench_df = bench_df.loc[:session]
     bench = bench_df['Close']
-    rec_date = str(session.date())
     previous = _load_json(SETUPS_FILE, {}) or {}
     if rec_date < previous.get('date', rec_date):
         raise RuntimeError(f'시세 기준일 {rec_date}이 이전 스캔 기준일 {previous["date"]}보다 오래되었습니다.')
@@ -754,8 +858,8 @@ def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True,
     summary = history_summary(hist, placebo)
     if ndx_mode:
         # 추천 대상이 소형주 포함 -> 시총 $10B+ -> 나스닥100 으로 바뀌어 옛 기록이 섞여 있다.
-        # 지금 대상 종목만의 성적을 따로 내서 화면에서 먼저 보여준다.
-        summary['current'] = history_summary(*universe_subset(hist, placebo, liquid))
+        # 추천한 날 나스닥100 이던 종목만의 성적을 따로 내서 화면에서 먼저 보여준다.
+        summary['current'] = history_summary(*universe_subset(hist, placebo, liquid, load_ndx_changes()))
     if verbose:
         print(f"  [4/4] 새 추천 기록 {added}개, 누적 {summary['total']}개 채점 완료")
 
@@ -764,7 +868,11 @@ def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True,
         'latest_session': rec_date, 'stale': False,
         'generated_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
         'universe': int(n_universe), 'universe_name': 'ndx100' if ndx_mode else 'nasdaq',
-        'universe_from_cache': universe_from_cache,
+        'universe_source': universe_source,
+        # 명단을 마지막으로 확인한 날. 이번에 확인하지 못했으면 지난 기록을 이어 간다.
+        'universe_checked': (rec_date if universe_source != 'saved' else
+                             previous.get('universe_checked') or
+                             max((c['date'] for c in load_ndx_changes()), default=None)),
         'liquid': int(len(liquid)), 'scanned': len(current), 'etf': board,
         'min_market_cap': MIN_MARKET_CAP if cap_mode == 'market_cap' else None,
         'setups': res['setups'], 'watch': res['watch'][:30],

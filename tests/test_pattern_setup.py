@@ -366,35 +366,118 @@ def test_parse_ndx100_drops_bad_symbols_and_duplicates():
     assert list(d.ticker) == ['AAPL', 'MSFT']
 
 
-def test_load_ndx100_saves_list_and_falls_back(tmp_path, monkeypatch):
+def _wiki_raw(symbols):
+    """위키백과 구성종목 표가 든 API 응답."""
+    rows = ''.join(f'|-\n| {t} || [[{t} (company)|{t} Holdings]] || {{{{ISIN|sl=n|US0}}}} || Technology\n' for t in symbols)
+    text = ('== Component stocks ==\n{| class="wikitable sortable" id="constituents"\n|-\n'
+            '! Ticker !! Company !! ISIN !! Industry\n' + rows + '|}\n\n{| class="wikitable"\n| ZZZZ || Other table\n|}')
+    page = {'revisions': [{'slots': {'main': {'content': text}}}]}
+    return json.dumps({'query': {'pages': [page]}}).encode('utf-8')
+
+
+@pytest.fixture
+def ndx(tmp_path, monkeypatch):
+    """공식 API·위키백과 응답을 바꿔 가며 나스닥100 목록 조회를 시험한다 (None 이면 접속 실패)."""
     import quant_core.pattern_scanner as ps
     monkeypatch.setattr(ps, 'NDX_CACHE', str(tmp_path / 'ndx.csv'))
-    syms = [f'T{chr(65 + i // 26)}{chr(65 + i % 26)}' for i in range(100)]
-    body = {'v': _ndx_raw(syms)}
+    monkeypatch.setattr(ps, 'NDX_CHANGES', str(tmp_path / 'changes.csv'))
+    web = {'nasdaq': None, 'wikipedia': None}
 
     def urlopen(req, timeout=0):
-        if body['v'] is None:
-            raise OSError('network down')
         assert req.get_header('User-agent')        # 공식 API 는 User-Agent 없으면 막힌다
-        return _Resp(body['v'])
+        body = web['nasdaq' if req.full_url == ps.NDX_URL else 'wikipedia']
+        if body is None:
+            raise OSError('network down')
+        return _Resp(body)
 
     monkeypatch.setattr(ps.urllib.request, 'urlopen', urlopen)
+    return ps, web, [f'T{chr(65 + i // 26)}{chr(65 + i % 26)}' for i in range(100)]
+
+
+def test_load_ndx100_saves_list_and_falls_back(ndx):
+    ps, web, syms = ndx
+    web['nasdaq'] = _ndx_raw(syms)
     downloaded = ps.load_ndx100()
     assert list(downloaded.ticker) == syms
-    assert downloaded.attrs['universe_from_cache'] is False
+    assert downloaded.attrs['universe_source'] == 'nasdaq'
     assert os.path.exists(ps.NDX_CACHE)
 
-    body['v'] = None                                # 조회 실패 -> 저장본
+    web['nasdaq'] = None                            # 두 곳 모두 조회 실패 -> 저장본
     cached = ps.load_ndx100()
     assert list(cached.ticker) == syms
-    assert cached.attrs['universe_from_cache'] is True
-    body['v'] = _ndx_raw(syms[:20])                 # 종목이 너무 적게 온 이상 응답 -> 저장본, 저장본을 덮어쓰지 않음
+    assert cached.attrs['universe_source'] == 'saved'
+    web['nasdaq'] = _ndx_raw(syms[:20])             # 종목이 너무 적게 온 이상 응답 -> 저장본, 저장본을 덮어쓰지 않음
     assert list(ps.load_ndx100().ticker) == syms
     assert len(pd.read_csv(ps.NDX_CACHE)) == 100
+    assert not os.path.exists(ps.NDX_CHANGES)       # 바뀐 종목이 없으면 기록도 없음
 
     os.remove(ps.NDX_CACHE)                         # 저장본도 없으면 조용히 넘어가지 않고 오류
     with pytest.raises(ValueError):
         ps.load_ndx100()
+
+
+def test_ndx100_official_change_is_saved_and_logged(ndx):
+    ps, web, syms = ndx
+    web['nasdaq'] = _ndx_raw(syms)
+    ps.load_ndx100(today='2026-12-01')
+    web['nasdaq'] = _ndx_raw(syms[1:] + ['NEW'])
+    out = ps.load_ndx100(today='2026-12-21')
+    assert set(out.ticker) == set(syms[1:]) | {'NEW'}
+    assert [(c['date'], c['action'], c['ticker']) for c in ps.load_ndx_changes()] == [
+        ('2026-12-21', 'added', 'NEW'), ('2026-12-21', 'removed', syms[0])]
+    # 교체 전날까지는 옛 종목이, 교체한 날부터는 새 종목이 구성종목이다
+    before = ps.ndx_members_on('2026-12-20', out.ticker, ps.load_ndx_changes())
+    after = ps.ndx_members_on('2026-12-21', out.ticker, ps.load_ndx_changes())
+    assert syms[0] in before and 'NEW' not in before
+    assert 'NEW' in after and syms[0] not in after
+
+
+def test_ndx100_uses_wikipedia_when_official_list_is_blocked(ndx):
+    ps, web, syms = ndx
+    web['nasdaq'] = _ndx_raw(syms)
+    ps.load_ndx100(today='2026-12-01')
+    web.update(nasdaq=None, wikipedia=_wiki_raw(syms[1:] + ['NEW']))
+    out = ps.load_ndx100(listed=syms + ['NEW'], today='2026-12-21')
+    assert out.attrs['universe_source'] == 'wikipedia'
+    assert set(out.ticker) == set(syms[1:]) | {'NEW'}                 # 다른 표의 'ZZZZ' 는 섞이지 않는다
+    names = dict(zip(out.ticker, out.name))
+    assert names['NEW'] == 'NEW Holdings'                             # 문서 표기는 걷어낸다
+    assert names[syms[1]] == f'{syms[1]} Inc. Common Stock'           # 이미 있던 종목 이름은 유지
+
+
+def test_ndx100_rejects_suspicious_wikipedia_lists(ndx):
+    ps, web, syms = ndx
+    web['nasdaq'] = _ndx_raw(syms)
+    ps.load_ndx100(today='2026-12-01')
+    web['nasdaq'] = None
+
+    def source(tickers, listed, today):
+        web['wikipedia'] = _wiki_raw(tickers)
+        out = ps.load_ndx100(listed=listed, today=today)
+        return out.attrs['universe_source']
+
+    assert source(syms[1:] + ['FAKE'], syms, '2026-12-02') == 'saved'                 # 상장 목록에 없는 종목
+    many = [f'N{chr(65 + i)}' for i in range(ps.NDX_MAX_SWAPS + 1)]
+    assert source(syms[len(many):] + many, syms + many, '2026-12-02') == 'saved'      # 한 번에 너무 많이 바뀜
+    assert list(pd.read_csv(ps.NDX_CACHE).ticker) == syms
+
+    # 공식 목록으로 교체를 반영한 직후, 아직 고쳐지지 않은 위키백과가 교체를 되돌리면 받지 않는다
+    web['nasdaq'] = _ndx_raw(syms[1:] + ['NEW'])
+    ps.load_ndx100(today='2026-12-21')
+    web['nasdaq'] = None
+    assert source(syms, syms + ['NEW'], '2026-12-22') == 'saved'
+    later = str((pd.Timestamp('2026-12-21') + pd.Timedelta(days=ps.NDX_UNDO_DAYS + 1)).date())
+    assert source(syms, syms + ['NEW'], later) == 'wikipedia'                         # 오래 이어지면 진짜 변경으로 본다
+
+
+def test_stored_ndx100_list_matches_its_change_log():
+    """저장소에 든 목록과 교체 기록이 서로 맞는지: 들어온 종목은 있고, 나간 종목은 없어야 한다."""
+    import quant_core.pattern_scanner as ps
+    tickers = set(pd.read_csv(ps.NDX_CACHE).ticker)
+    latest = {c['ticker']: c['action'] for c in sorted(ps.load_ndx_changes(), key=lambda c: c['date'])}
+    assert ps.NDX_MIN_SYMBOLS <= len(tickers) <= 110
+    assert {t for t, action in latest.items() if action == 'added'} <= tickers
+    assert not {t for t, action in latest.items() if action == 'removed'} & tickers
 
 
 # 17. 나스닥100 모드 스캔: 구성종목 + ETF + 벤치마크만 내려받고, 유동성·시총 조회는 하지 않으며,
@@ -408,8 +491,9 @@ def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
     monkeypatch.setattr(ps, 'ETF_WATCHLIST', [('QQQ', '나스닥100'), ('GLD', '금')])    # QQQ = 벤치마크이기도 함
     monkeypatch.setattr(ps, 'load_nasdaq_universe', lambda: pd.DataFrame(
         {'ticker': ['AAA', 'BBB', 'ZZZ'], 'name': ['Alpha', 'Beta', 'Zeta']}))
-    monkeypatch.setattr(ps, 'load_ndx100', lambda: pd.DataFrame(
-        {'ticker': ['AAA', 'BBB'], 'name': ['Alpha Inc. Common Stock', 'Beta Inc. Common Stock']}))
+    members = pd.DataFrame({'ticker': ['AAA', 'BBB'], 'name': ['Alpha Inc. Common Stock', 'Beta Inc. Common Stock']})
+    members.attrs['universe_source'] = 'saved'
+    monkeypatch.setattr(ps, 'load_ndx100', lambda **kwargs: members)
     asked, pools, scanned = [], [], []
     idx = pd.bdate_range('2025-01-01', periods=300)
 
@@ -428,7 +512,8 @@ def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
     monkeypatch.setattr(ps, 'ensure_placebos', lambda hist, full, pool: pools.append(sorted(pool)) or [])
     monkeypatch.setattr(ps, 'scan_universe', lambda full, names: scanned.extend(full) or {'setups': [], 'watch': []})
 
-    ps._save_json(ps.SETUPS_FILE, {'date': str(idx[-2].date()), 'setups': [{'ticker': 'KEEP'}]})
+    ps._save_json(ps.SETUPS_FILE, {'date': str(idx[-2].date()), 'setups': [{'ticker': 'KEEP'}],
+                                   'universe_checked': '2026-01-05'})
     with pytest.raises(RuntimeError, match='QQQ'):
         ps.run_pattern_scan(verbose=False, expected_session=idx[-1] + pd.offsets.BDay())
     assert ps._load_json(ps.SETUPS_FILE, {})['setups'] == [{'ticker': 'KEEP'}]
@@ -443,6 +528,8 @@ def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
     assert out['universe_name'] == 'ndx100' and out['universe'] == 2 and out['liquid'] == 2
     assert out['scanned'] == 1
     assert out['min_market_cap'] is None
+    # 이번에 명단을 확인하지 못했으면 마지막으로 확인한 날을 이어 적는다
+    assert out['universe_source'] == 'saved' and out['universe_checked'] == '2026-01-05'
     assert json.load(open(ps.SETUPS_FILE, encoding='utf-8'))['universe_name'] == 'ndx100'
 
 
