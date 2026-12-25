@@ -2,7 +2,7 @@
  "date": "2026-12-24",
  "latest_session": "2026-12-24",
  "stale": false,
- "generated_at": "2026-12-25 05:21:39",
+ "generated_at": "2026-12-25 05:37:23",
  "universe": 101,
  "universe_name": "ndx100",
  "universe_source": "wikipedia",
@@ -123,26 +123,26 @@
  "summary": {
   "total": 120,
   "records": 148,
-  "hit": 40,
+  "hit": 41,
   "stop": 67,
-  "open": 13,
-  "hit_rate": 37.4,
-  "decided": 107,
+  "open": 12,
+  "hit_rate": 38.0,
+  "decided": 108,
   "avg_ret": -3.7,
   "avg_excess": -0.77,
   "finished": 80,
   "by_tf": {
    "1d": {
     "total": 103,
-    "decided": 95,
-    "hit_rate": 40.0,
+    "decided": 96,
+    "hit_rate": 40.6,
     "matched": {
-     "decided": 246,
-     "hit": 72,
-     "stop": 174,
+     "decided": 249,
+     "hit": 73,
+     "stop": 176,
      "hit_rate": 29.3,
-     "recommendations": 82,
-     "recommendation_hit_rate": 37.8
+     "recommendations": 83,
+     "recommendation_hit_rate": 38.6
     }
    },
    "1w": {
@@ -167,12 +167,12 @@
    "hit_rate": 27.6
   },
   "baseline_matched": {
-   "decided": 276,
-   "hit": 76,
-   "stop": 200,
-   "hit_rate": 27.5,
-   "recommendations": 92,
-   "recommendation_hit_rate": 35.9
+   "decided": 279,
+   "hit": 77,
+   "stop": 202,
+   "hit_rate": 27.6,
+   "recommendations": 93,
+   "recommendation_hit_rate": 36.6
   },
   "current": {
    "total": 43,
@@ -230,5 +230,5 @@
    }
   }
  },
- "elapsed_sec": 16.9
+ "elapsed_sec": 13.7
 }

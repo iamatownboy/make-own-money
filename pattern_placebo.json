@@ -117,12 +117,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.17727563689740533,
+   "ret": 0.17571144696662433,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": "2026-11-03",
    "last_date": "2026-12-24",
-   "entry_price": 139.0810220872535
+   "entry_price": 139.930608379752
   }
  },
  {
@@ -180,12 +180,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.23628992216240263,
+   "ret": 0.21525426067885545,
    "bench_ret": -0.08753886487171836,
    "days": 66,
-   "event_date": "2026-12-01",
+   "event_date": "2026-11-11",
    "last_date": "2026-12-24",
-   "entry_price": 57.09092510480864
+   "entry_price": 57.62924290286613
   }
  },
  {
@@ -411,12 +411,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.0836140920620485,
+   "ret": 0.08634394104562637,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": null,
    "last_date": "2026-12-24",
-   "entry_price": 39.86659187934019
+   "entry_price": 39.7664120272615
   }
  },
  {
@@ -432,12 +432,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.28593664293824306,
+   "ret": 0.28378266324619683,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": "2026-10-28",
    "last_date": "2026-12-24",
-   "entry_price": 163.08706100710606
+   "entry_price": 164.29772937643827
   }
  },
  {
@@ -557,13 +557,13 @@
   "eval": {
    "result": "적중",
    "finished": false,
-   "targets_hit": 2,
-   "ret": 0.17403104686820403,
+   "targets_hit": 3,
+   "ret": 0.19339347390754513,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": "2026-10-06",
    "last_date": "2026-12-24",
-   "entry_price": 19.760209984918465
+   "entry_price": 19.870907197795393
   }
  },
  {
@@ -579,12 +579,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.006162632530444689,
+   "ret": 0.02965850003987125,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": null,
    "last_date": "2026-12-24",
-   "entry_price": 7.960939881793381
+   "entry_price": 7.779278497260661
   }
  },
  {
@@ -705,12 +705,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.21510183519853632,
+   "ret": 0.19417816703466406,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": "2026-10-06",
    "last_date": "2026-12-24",
-   "entry_price": 19.575462359224716
+   "entry_price": 19.67249356303391
   }
  },
  {
@@ -789,12 +789,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.2687677405710387,
+   "ret": 0.3044558041837342,
    "bench_ret": -0.08753886487171836,
    "days": 66,
-   "event_date": "2026-09-29",
+   "event_date": "2026-10-01",
    "last_date": "2026-12-24",
-   "entry_price": 27.31999969482422
+   "entry_price": 27.11344989211856
   }
  },
  {
@@ -914,13 +914,13 @@
   "eval": {
    "result": "적중",
    "finished": false,
-   "targets_hit": 2,
-   "ret": 0.11071723788669097,
+   "targets_hit": 3,
+   "ret": 0.14219675116156738,
    "bench_ret": -0.08753886487171836,
    "days": 66,
-   "event_date": "2026-10-30",
+   "event_date": "2026-10-29",
    "last_date": "2026-12-24",
-   "entry_price": 162.81791350662843
+   "entry_price": 162.52865352303024
   }
  },
  {
@@ -936,12 +936,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.1648555809194856,
+   "ret": 0.16453927335867435,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": "2026-10-22",
    "last_date": "2026-12-24",
-   "entry_price": 130.90625594611126
+   "entry_price": 130.71148627228163
   }
  },
  {
@@ -1314,12 +1314,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.25765934382332834,
+   "ret": 0.2546420713583235,
    "bench_ret": -0.08753886487171836,
    "days": 66,
-   "event_date": "2026-11-24",
+   "event_date": "2026-10-28",
    "last_date": "2026-12-24",
-   "entry_price": 224.41560992561625
+   "entry_price": 221.22634748269073
   }
  },
  {
@@ -1377,12 +1377,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.1895943831031366,
+   "ret": 0.18854493815994244,
    "bench_ret": -0.08753886487171836,
    "days": 66,
-   "event_date": "2026-11-04",
+   "event_date": "2026-11-02",
    "last_date": "2026-12-24",
-   "entry_price": 77.63594057935724
+   "entry_price": 77.29744335313593
   }
  },
  {
@@ -1482,12 +1482,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.14848897496837132,
+   "ret": 0.16171502051078712,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": "2026-10-29",
    "last_date": "2026-12-24",
-   "entry_price": 232.12272198816808
+   "entry_price": 227.50550834312128
   }
  },
  {
@@ -1671,12 +1671,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.30357772420550666,
+   "ret": 0.27961743531353034,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": "2026-10-29",
    "last_date": "2026-12-24",
-   "entry_price": 16.568324411913345
+   "entry_price": 16.642372451420183
   }
  },
  {
@@ -1923,12 +1923,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.1811250932567634,
+   "ret": 0.18214942615074348,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": "2026-10-21",
    "last_date": "2026-12-24",
-   "entry_price": 57.20482768201776
+   "entry_price": 57.13643457681094
   }
  },
  {
@@ -2070,12 +2070,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.22756703864923122,
+   "ret": 0.228031054435464,
    "bench_ret": -0.08753886487171836,
    "days": 66,
    "event_date": "2026-10-30",
    "last_date": "2026-12-24",
-   "entry_price": 165.67399102758046
+   "entry_price": 165.33535661996305
   }
  },
  {
@@ -3973,12 +3973,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.0840462918163778,
+   "ret": 0.07489678772678854,
    "bench_ret": -0.07970824919237463,
    "days": 64,
-   "event_date": "2026-10-20",
+   "event_date": "2026-10-22",
    "last_date": "2026-12-24",
-   "entry_price": 28.471057590023904
+   "entry_price": 28.904377569647394
   }
  },
  {
@@ -4078,12 +4078,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.44459848960353376,
+   "ret": 0.48773484468983175,
    "bench_ret": -0.07970824919237463,
    "days": 64,
    "event_date": "2026-12-16",
    "last_date": "2026-12-24",
-   "entry_price": 37.00798247108535
+   "entry_price": 35.831318349169365
   }
  },
  {
@@ -4414,12 +4414,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.20762259334029598,
+   "ret": 0.2116978780623473,
    "bench_ret": -0.08391109270062891,
    "days": 63,
    "event_date": null,
    "last_date": "2026-12-24",
-   "entry_price": 187.69109232642424
+   "entry_price": 187.05983378015515
   }
  },
  {
@@ -4435,12 +4435,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.06405155511265836,
+   "ret": 0.06657876947533148,
    "bench_ret": -0.08391109270062891,
    "days": 63,
    "event_date": null,
    "last_date": "2026-12-24",
-   "entry_price": 95.58747280220264
+   "entry_price": 95.3609822315379
   }
  },
  {
@@ -4456,12 +4456,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": -0.07108394390937212,
+   "ret": -0.05997030249436386,
    "bench_ret": -0.08391109270062891,
    "days": 63,
    "event_date": null,
    "last_date": "2026-12-24",
-   "entry_price": 75.90567702422327
+   "entry_price": 75.00827082732427
   }
  },
  {
@@ -4603,12 +4603,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.17643585568918718,
+   "ret": 0.1842713252461401,
    "bench_ret": -0.08391109270062891,
    "days": 63,
    "event_date": "2026-10-01",
    "last_date": "2026-12-24",
-   "entry_price": 13.123756175203292
+   "entry_price": 12.975632892613733
   }
  },
  {
@@ -4624,12 +4624,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 1,
-   "ret": 0.12172547300113723,
+   "ret": 0.13712433629580345,
    "bench_ret": -0.08391109270062891,
    "days": 63,
-   "event_date": "2026-12-01",
+   "event_date": "2026-10-27",
    "last_date": "2026-12-24",
-   "entry_price": 127.25130830779862
+   "entry_price": 124.8745342933764
   }
  },
  {
@@ -4645,12 +4645,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": -0.06266269397058855,
+   "ret": -0.0478863300875797,
    "bench_ret": -0.08391109270062891,
    "days": 63,
    "event_date": null,
    "last_date": "2026-12-24",
-   "entry_price": 27.567450891341235
+   "entry_price": 27.1396168011796
   }
  },
  {
@@ -4750,12 +4750,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.1815426025986382,
+   "ret": 0.16330963120112907,
    "bench_ret": -0.08391109270062891,
    "days": 63,
    "event_date": "2026-10-22",
    "last_date": "2026-12-24",
-   "entry_price": 20.55709391735235
+   "entry_price": 20.83284896204838
   }
  },
  {
@@ -4813,12 +4813,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.17120958778623763,
+   "ret": 0.15050280362780866,
    "bench_ret": -0.07399808322648849,
    "days": 62,
    "event_date": "2026-10-15",
    "last_date": "2026-12-24",
-   "entry_price": 105.43631029791199
+   "entry_price": 107.04476414555268
   }
  },
  {
@@ -4834,12 +4834,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.1012410089565785,
+   "ret": 0.1136099390531009,
    "bench_ret": -0.07399808322648849,
    "days": 62,
-   "event_date": "2026-11-02",
+   "event_date": "2026-10-30",
    "last_date": "2026-12-24",
-   "entry_price": 21.729000419716876
+   "entry_price": 21.32551822373477
   }
  },
  {
@@ -4876,12 +4876,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.11873904752388142,
+   "ret": 0.1140776411694504,
    "bench_ret": -0.07399808322648849,
    "days": 62,
    "event_date": "2026-11-04",
    "last_date": "2026-12-24",
-   "entry_price": 207.7621047404402
+   "entry_price": 208.77380439032845
   }
  },
  {
@@ -4939,12 +4939,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.07789020118495804,
+   "ret": 0.08058329752483417,
    "bench_ret": -0.07575484403168331,
    "days": 61,
    "event_date": "2026-11-02",
    "last_date": "2026-12-24",
-   "entry_price": 26.97724903093566
+   "entry_price": 26.858449305287195
   }
  },
  {
@@ -5443,10 +5443,10 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.16926640339458832,
+   "ret": 0.1734059551380942,
    "bench_ret": -0.07575484403168331,
    "days": 61,
-   "event_date": "2026-10-20",
+   "event_date": "2026-10-21",
    "last_date": "2026-12-24",
    "entry_price": 200.11000061035156
   }
@@ -5569,12 +5569,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.16138182012812718,
+   "ret": 0.17324457807323412,
    "bench_ret": -0.07575484403168331,
    "days": 61,
-   "event_date": "2026-10-16",
+   "event_date": "2026-10-15",
    "last_date": "2026-12-24",
-   "entry_price": 48.01979520949462
+   "entry_price": 47.23002668025921
   }
  },
  {
@@ -5737,12 +5737,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.16845094431390795,
+   "ret": 0.16787862226823003,
    "bench_ret": -0.07805375478220722,
    "days": 60,
    "event_date": "2026-10-16",
    "last_date": "2026-12-24",
-   "entry_price": 287.2084196144855
+   "entry_price": 287.54721088242496
   }
  },
  {
@@ -5758,12 +5758,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.1821135009101602,
+   "ret": 0.18425638895257124,
    "bench_ret": -0.07805375478220722,
    "days": 60,
    "event_date": "2026-10-22",
    "last_date": "2026-12-24",
-   "entry_price": 82.91422890097091
+   "entry_price": 83.20915222167969
   }
  },
  {
@@ -5779,12 +5779,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.09783050363989076,
+   "ret": 0.09607952340862047,
    "bench_ret": -0.07805375478220722,
    "days": 60,
    "event_date": "2026-11-02",
    "last_date": "2026-12-24",
-   "entry_price": 87.92039401548278
+   "entry_price": 88.1553684701421
   }
  },
  {
@@ -5800,12 +5800,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.23996918035887282,
+   "ret": 0.23457274495795621,
    "bench_ret": -0.07805375478220722,
    "days": 60,
    "event_date": "2026-12-17",
    "last_date": "2026-12-24",
-   "entry_price": 65.77592233743935
+   "entry_price": 66.26869365289079
   }
  },
  {
@@ -5863,12 +5863,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.08297141188405321,
+   "ret": 0.07571349816713258,
    "bench_ret": -0.07805375478220722,
    "days": 60,
    "event_date": null,
    "last_date": "2026-12-24",
-   "entry_price": 75.90227779442327
+   "entry_price": 76.41439573668978
   }
  },
  {
@@ -5884,12 +5884,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 2,
-   "ret": 0.21501369375992763,
+   "ret": 0.21699691279145084,
    "bench_ret": -0.07805375478220722,
    "days": 60,
    "event_date": "2026-11-02",
    "last_date": "2026-12-24",
-   "entry_price": 14.483247175246527
+   "entry_price": 14.443702509744623
   }
  },
  {
@@ -5939,12 +5939,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.1644202651654938,
+   "ret": 0.1595873224800468,
    "bench_ret": -0.07805375478220722,
    "days": 60,
-   "event_date": "2026-10-20",
+   "event_date": "2026-11-04",
    "last_date": "2026-12-24",
-   "entry_price": 4.8683307177416815
+   "entry_price": 4.910665620629279
   }
  },
  {
@@ -9188,12 +9188,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.190057569518721,
+   "ret": 0.17841868112832793,
    "bench_ret": 0.08858022959476197,
    "days": 7,
    "event_date": null,
    "last_date": "2026-12-24",
-   "entry_price": 505.04281867636166
+   "entry_price": 510.0309753417968
   }
  },
  {
@@ -9209,12 +9209,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.1404869046126449,
+   "ret": 0.12933282254680045,
    "bench_ret": 0.08858022959476197,
    "days": 7,
    "event_date": null,
    "last_date": "2026-12-24",
-   "entry_price": 144.55229599181118
+   "entry_price": 145.97999572753906
   }
  },
  {
@@ -9230,12 +9230,12 @@
    "result": "진행 중",
    "finished": false,
    "targets_hit": 0,
-   "ret": 0.04979808321960211,
+   "ret": 0.05570441672597015,
    "bench_ret": 0.08858022959476197,
    "days": 7,
    "event_date": null,
    "last_date": "2026-12-24",
-   "entry_price": 147.7903192780257
+   "entry_price": 146.9634790177796
   }
  },
  {
@@ -9251,12 +9251,12 @@
    "result": "적중",
    "finished": false,
    "targets_hit": 3,
-   "ret": 0.1301121371505094,
+   "ret": 0.12929660325280268,
    "bench_ret": 0.08858022959476197,
    "days": 7,
    "event_date": "2026-12-16",
    "last_date": "2026-12-24",
-   "entry_price": 415.7900085449219
+   "entry_price": 412.4372046648106
   }
  },
  {
@@ -9271,8 +9271,8 @@
   "eval": {
    "result": "적중",
    "finished": false,
-   "targets_hit": 3,
-   "ret": 0.11157012514995945,
+   "targets_hit": 2,
+   "ret": 0.10325224022981438,
    "bench_ret": 0.08858022959476197,
    "days": 7,
    "event_date": "2026-12-16",
