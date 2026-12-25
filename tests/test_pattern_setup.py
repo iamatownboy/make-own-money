@@ -19,7 +19,7 @@ from quant_core.pattern_scanner import parse_nasdaq_listed, history_summary
 def _bars(rows, start='2025-01-01'):
     a = np.array(rows, float)
     return pd.DataFrame(a, columns=['Open', 'High', 'Low', 'Close'],
-                        index=pd.bdate_range(start, periods=len(a)))
+                        index=pd.bdate_range(start, periods=len(a))).assign(Scale=1.0)
 
 
 def _swing_then_pullback(pullback_close):
@@ -114,12 +114,26 @@ def test_evaluate_requires_a_quote_on_the_recommendation_date():
 
 
 def test_evaluate_scales_prices_after_a_split_and_requires_equal_qqq_dates():
-    df = _bars([(60, 61, 59, 60), (60, 80, 56, 75)])
+    df = _bars([(60, 61, 59, 60), (60, 80, 56, 75)]).assign(Scale=[0.5, 1.0])     # 추천 다음 날 1주가 2주로
     rec = {'rec_date': '2025-01-01', 'tf': '1d', 'L': 100, 'H': 200, 'price': 120}
     ev = evaluate_recommendation(rec, df, df['Close'].iloc[:1])
     assert ev['result'] == '적중'
     assert ev['entry_price'] == pytest.approx(60)
     assert ev['bench_ret'] is None
+
+
+def test_evaluate_ignores_a_stored_price_from_the_day_before():
+    """2026년 12월까지의 기록에는 추천가가 전날 종가로 적힌 것이 있다. 그 차이만큼 목표가를 옮기면 적중을 놓친다 (WDFC 2026-09-22)."""
+    df = _bars([(120, 122, 118, 120), (140, 150.5, 139, 148)])
+    rec = {'rec_date': '2025-01-01', 'tf': '1d', 'L': 100, 'H': 200, 'price': 118}
+    assert evaluate_recommendation(rec, df)['result'] == '적중'      # 1차 목표는 적어 둔 저점·고점의 가운데인 150
+
+
+def test_etf_check_does_not_apply_dividends_twice():
+    from scripts.etf_swing_check import judge
+
+    df = _bars([(120, 122, 118, 120), (121, 149, 119, 140)]).assign(Scale=[0.5, 1.0])      # 저점·고점도 이미 지금 눈금
+    assert judge(df, df.index[0], 100, 200) == '진행 중'      # 1차 목표 150에 아직 닿지 않았다
 
 
 def test_evaluate_does_not_buy_again_after_opening_above_first_target():
@@ -547,7 +561,7 @@ def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
     def fake_download(tickers, period=None, start=None, **kw):
         asked.append((list(tickers), period, start))
         return {t: pd.DataFrame({'Open': 100.0, 'High': 101.0, 'Low': 99.0, 'Close': 100.0,
-                                 'Volume': 1e6}, index=idx[:-1] if t == 'BBB' else idx)
+                                 'Volume': 1e6, 'Scale': 1.0}, index=idx[:-1] if t == 'BBB' else idx)
                 for t in tickers + ['ZZZ']}
 
     def boom(*a, **kw):
@@ -584,18 +598,44 @@ def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
     assert json.load(open(ps.SETUPS_FILE, encoding='utf-8'))['universe_name'] == 'ndx100'
 
 
-def test_download_handles_single_ticker_multiindex(monkeypatch):
+def test_download_adjusts_prices_and_keeps_how_far_old_prices_moved(monkeypatch):
     import yfinance as yf
     import quant_core.pattern_scanner as ps
 
-    bars = _bars([(120, 121, 119, 120)]).assign(Volume=1000)
+    # 실제 거래 가격은 100 -> 102 -> (1주가 2주로) 51 -> (배당 1달러) 50.
+    # 야후의 Close 는 분할만, Adj Close 는 배당까지 반영해 지난 가격을 바꿔 놓는다.
+    traded, close, paid = [100.0, 102.0, 51.0, 50.0], np.array([50.0, 51.0, 51.0, 50.0]), 1 - 1 / 51
+    raw = pd.DataFrame({'Open': close, 'High': close + 2, 'Low': close - 2, 'Close': close,
+                        'Adj Close': close * [paid, paid, paid, 1], 'Volume': 1000,
+                        'Dividends': [0, 0, 0, 1.0], 'Stock Splits': [0, 0, 2.0, 0]},
+                       index=pd.bdate_range('2026-01-05', periods=4))
     asked = []
     monkeypatch.setattr(yf, 'download', lambda *args, **kwargs: asked.append((kwargs['period'], kwargs['start']))
-                        or pd.concat({'QQQ': bars}, axis=1))
+                        or pd.concat({'QQQ': raw}, axis=1))
     monkeypatch.setattr(ps.time, 'sleep', lambda _: None)
-    assert ps.download_daily(['QQQ'], '3mo', verbose=False)['QQQ'].equals(bars)
-    assert ps.download_daily(['QQQ'], start='2012-06-01', verbose=False)['QQQ'].equals(bars)
+    bars = ps.download_daily(['QQQ'], '3mo', verbose=False)['QQQ']
+    assert bars['Close'].tolist() == pytest.approx([50 * paid, 51 * paid, 51 * paid, 50])
+    assert bars['High'].tolist() == pytest.approx([52 * paid, 53 * paid, 53 * paid, 52])
+    assert (bars['Scale'] * traded).tolist() == pytest.approx(bars['Close'].tolist())
+    ps.download_daily(['QQQ'], start='2012-06-01', verbose=False)
     assert asked == [('3mo', None), (None, '2012-06-01')]
+
+
+def test_recommendation_keeps_traded_prices_when_a_dividend_comes_the_next_day():
+    """다음 날 장중에 스캔해도 추천일의 실제 가격을 적어야, 채점할 때 배당을 두 번 빼지 않는다."""
+    from quant_core.pattern_scanner import _as_of
+
+    # 추천일까지 100 -> 200 -> 120 으로 거래됐고, 다음 날 배당 때문에 지난 가격이 모두 2% 낮아졌다.
+    quotes = _bars([(100, 101, 100, 101), (190, 200, 188, 195), (121, 122, 118, 120), (146, 149, 145, 148)])
+    quotes.iloc[:3] *= 0.98
+    day = quotes.index[2]
+    seen = _as_of(quotes, day)
+    assert seen['Close'].iloc[-1] == pytest.approx(120) and len(seen) == 3
+    rec = {'rec_date': str(day.date()), 'tf': '1d', 'L': seen['Low'].min(), 'H': seen['High'].max()}
+    assert (rec['L'], rec['H']) == pytest.approx((100, 200))
+    ev = evaluate_recommendation(rec, quotes)
+    assert ev['result'] == '적중' and ev['entry_price'] == pytest.approx(120 * 0.98)      # 1차 목표 150 x 0.98 = 147
+    assert _as_of(pd.DataFrame(), day).empty
 
 
 # 17-0. 정렬: 일봉이 주봉보다 먼저, 같은 시간봉 안에서는 최근에 들어온 순

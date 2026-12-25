@@ -240,11 +240,35 @@ def load_ndx100(listed=(), today: Optional[str] = None) -> pd.DataFrame:
 # ─────────────────────────────────────────────────────────────────────────────
 # 시세
 # ─────────────────────────────────────────────────────────────────────────────
+def _adjusted_daily(raw: pd.DataFrame) -> pd.DataFrame:
+    """
+    야후 원본 일봉을 배당·분할이 반영된 일봉으로 바꾼다 (yfinance 의 auto_adjust 와 같은 값).
+    Scale 은 그날 실제 거래된 가격에 곱하면 지금 눈금이 되는 배율이다. 그 뒤에 배당·분할이 없었으면 1.
+    """
+    dividend = raw['Adj Close'] / raw['Close']
+    split = raw['Stock Splits'].where(raw['Stock Splits'] > 0, 1.0)
+    later_splits = split[::-1].cumprod()[::-1] / split          # 그날보다 뒤에 일어난 분할만
+    out = raw[['Open', 'High', 'Low']].mul(dividend, axis=0)
+    return clean_ohlcv(out.assign(Close=raw['Adj Close'], Volume=raw['Volume'], Scale=dividend / later_splits))
+
+
+def _as_of(d: pd.DataFrame, session: pd.Timestamp) -> pd.DataFrame:
+    """
+    그날까지의 일봉을 그날 실제 거래된 가격 눈금으로 돌려준다.
+    다음 날 장중에 스캔하면 그날 생긴 배당·분할이 지난 가격에 이미 섞여 있다. 그대로 기록하면 채점할 때 또 반영된다.
+    """
+    d = d.loc[:session].copy()
+    if not d.empty:
+        d[['Open', 'High', 'Low', 'Close', 'Scale']] /= d['Scale'].iloc[-1]
+    return d
+
+
 def download_daily(tickers: List[str], period: Optional[str] = None, batch: int = 150,
                    cache_path: Optional[str] = None, verbose: bool = True,
                    deadline: Optional[float] = None, start: Optional[str] = None) -> Dict[str, pd.DataFrame]:
     """
-    yfinance 일봉을 묶음으로 받는다. 기간은 period('3mo' 등)나 start(시작일) 중 하나로 정한다. cache_path 를 주면 중간 결과를 저장해 이어받을 수 있다(개발용).
+    yfinance 일봉을 묶음으로 받는다. 기간은 period('3mo' 등)나 start(시작일) 중 하나로 정한다.
+    cache_path 를 주면 중간 결과를 저장해 이어받을 수 있다(개발용).
     deadline(time.time 기준)을 넘기면 받은 데까지만 돌려준다.
     """
     import yfinance as yf
@@ -262,15 +286,14 @@ def download_daily(tickers: List[str], period: Optional[str] = None, batch: int 
         df = None
         for attempt in range(3):
             try:
-                df = yf.download(chunk, period=period, start=start, auto_adjust=True, progress=False,
-                                 threads=True, group_by='ticker')
+                df = yf.download(chunk, period=period, start=start, auto_adjust=False, actions=True,
+                                 progress=False, threads=True, group_by='ticker')
                 break
             except Exception:
                 time.sleep(5 * (attempt + 1))
         for t in chunk:
             try:
-                d = df[t] if isinstance(df.columns, pd.MultiIndex) else df
-                d = clean_ohlcv(d[['Open', 'High', 'Low', 'Close', 'Volume']])
+                d = _adjusted_daily(df[t] if isinstance(df.columns, pd.MultiIndex) else df)
             except Exception:
                 d = pd.DataFrame()
             out[t] = d
@@ -852,14 +875,14 @@ def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True,
     previous = _load_json(SETUPS_FILE, {}, rebuildable=True) or {}
     if rec_date < previous.get('date', rec_date):
         raise RuntimeError(f'시세 기준일 {rec_date}이 이전 스캔 기준일 {previous["date"]}보다 오래되었습니다.')
-    full = {t: quotes[t].loc[:session] for t in liquid if t in quotes and t not in etf_tickers + [BENCHMARK]}
+    full = {t: _as_of(quotes[t], session) for t in liquid if t in quotes and t not in etf_tickers + [BENCHMARK]}
     arrived = sum(session in df.index for df in full.values())
     if arrived < len(liquid) * MIN_COVERAGE:
         raise RuntimeError(f'{rec_date} 시세가 대상 {len(liquid)}종목 중 {arrived}종목만 들어와 저장하지 않았습니다.')
     current = {t: df for t, df in full.items() if session in df.index and len(df) >= 260}
     if not current:
         raise RuntimeError(f'{rec_date} 기준으로 분석할 수 있는 종목 시세가 없습니다.')
-    etf_full = {t: quotes[t].loc[:session] for t in etf_tickers if t in quotes and session in quotes[t].index}
+    etf_full = {t: _as_of(quotes[t], session) for t in etf_tickers if t in quotes and session in quotes[t].index}
     board = etf_board(etf_full)
     if verbose:
         print(f"  [ETF] 현황판 {len(board)}종 (구간 {sum(e['status'] == 'zone' for e in board)}, "

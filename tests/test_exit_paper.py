@@ -9,7 +9,7 @@ from quant_core import pattern_scanner as ps
 
 
 def flat(n, p=100.0):
-    return pd.DataFrame({'Open': p, 'High': p + 1, 'Low': p - 1, 'Close': p, 'Volume': 1.0},
+    return pd.DataFrame({'Open': p, 'High': p + 1, 'Low': p - 1, 'Close': p, 'Volume': 1.0, 'Scale': 1.0},
                         index=pd.bdate_range('2027-01-04', periods=n))
 
 
@@ -51,7 +51,7 @@ def test_split_after_recommendation_does_not_look_like_a_stop():
 def test_gap_past_stop_is_not_bought_and_stale_quotes_are_not_scored():
     df = flat(60)
     gap = df.copy()
-    gap.iloc[31] = [79, 80, 78, 79, 1]
+    gap.iloc[31] = [79, 80, 78, 79, 1, 1]
     assert ep.evaluate_exits(rec(df), gap, df)['status'] == 'skipped'
     assert ep.evaluate_exits(rec(df), df.iloc[:55], df) is None
 

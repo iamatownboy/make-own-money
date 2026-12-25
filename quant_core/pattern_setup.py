@@ -267,6 +267,7 @@ def evaluate_recommendation(rec: Dict[str, Any], daily: pd.DataFrame,
                             bench: Optional[pd.Series] = None) -> Dict[str, Any]:
     """
     추천 기록을 추천일 다음 거래일부터 일봉으로 채점한다.
+    rec 의 L·H 는 추천일에 실제 거래된 가격 눈금, daily 는 pattern_scanner.download_daily 의 일봉(Scale 포함)이다.
     가정: 추천일 종가(0.786 가격보다 높으면 0.786 가격)에 절반 매수, 0.886 에 닿으면 나머지 절반.
     판정: 1차 목표(원래 0.5)에 손절(1)보다 먼저 닿으면 '적중'.
     """
@@ -276,10 +277,9 @@ def evaluate_recommendation(rec: Dict[str, Any], daily: pd.DataFrame,
     if base.empty:
         return {'result': '데이터 없음'}
     base_close = float(base['Close'].iloc[-1])
-    stored_price = float(rec.get('price') or base_close)
-    # Yahoo can retroactively change adjusted prices after a split or dividend.
-    # Keep the original distances from the recommendation close on today's price scale.
-    price_scale = base_close / stored_price
+    # 야후는 배당·분할이 생기면 지난 가격을 통째로 바꾼다. 적어 둔 저점·고점도 꼭 그만큼만 옮긴다.
+    # 적어 둔 추천가와 비교해 배율을 구하면 안 된다. 2026년 12월까지의 기록에는 전날 종가가 적힌 것이 있다.
+    price_scale = float(base['Scale'].iloc[-1])
     L, H = float(rec['L']) * price_scale, float(rec['H']) * price_scale
     lv = rule_levels(L, H)
     z1, z2 = lv['entry1'], lv['entry2']
