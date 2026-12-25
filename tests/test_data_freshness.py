@@ -4,16 +4,18 @@
 """
 import os
 import sys
+import json
 
 import pandas as pd
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from quant_core import data_loader
+from quant_core import data_loader, db, screener, tracker
 from quant_core.data_loader import (last_session_date, latest_bar_dates, wait_for_latest_daily_bars,
                                     SESSION_PROBE)
 from quant_core.pattern_scanner import data_staleness
+from scripts import daily_scan
 
 FRI = pd.Timestamp('2026-10-30')
 THU = pd.Timestamp('2026-10-29')
@@ -163,3 +165,94 @@ def test_latest_bar_dates_skips_failed_tickers(monkeypatch):
 ])
 def test_data_staleness(rec_date, session, expected):
     assert data_staleness(rec_date, session_fn=lambda: session) == expected
+
+
+@pytest.mark.parametrize(('now', 'expected'), [
+    ('2026-12-01T10:00:35Z', '2026-11-30'),  # 실제 늦게 실행된 일일 스캔
+    ('2026-12-01T20:59:00Z', '2026-11-30'),
+    ('2026-12-01T21:01:00Z', '2026-12-01'),
+    ('2026-11-26T22:00:00Z', '2026-11-25'),  # 추수감사절
+    ('2026-11-27T18:01:00Z', '2026-11-27'),  # 뉴욕 13시 조기 폐장
+    ('2026-11-29T17:00:00Z', '2026-11-27'),  # 주말
+])
+def test_latest_completed_session(now, expected):
+    assert data_loader.latest_completed_market_session(pd.Timestamp(now)) == pd.Timestamp(expected)
+
+
+def test_score_snapshot_uses_only_verified_session_without_recording(monkeypatch, tmp_path):
+    cache = tmp_path / 'daily.json'
+    monkeypatch.setattr(screener, 'RECOMMENDATION_CACHE_FILE', str(cache))
+    monkeypatch.setattr(db, 'db_load_daily_cache', lambda date: [{'ticker': 'LATE'}])
+    monkeypatch.setattr(tracker, 'record_daily_recommendations', lambda _: pytest.fail('조회 중 기록'))
+    legacy = {'date': '2026-10-30', 'recommendations': [{'ticker': 'OLD'}]}
+    cache.write_text(json.dumps(legacy), encoding='utf-8')
+
+    assert screener.load_score_snapshot(FRI) == legacy
+
+    current = {'date': '2026-10-30', 'market_date': '2026-10-30', 'recommendations': []}
+    cache.write_text(json.dumps(current), encoding='utf-8')
+    assert screener.run_full_market_scan(expected_session=FRI) == []
+
+
+def test_score_scan_rejects_old_quotes_and_records_verified_session(monkeypatch, tmp_path):
+    cache = tmp_path / 'daily.json'
+    monkeypatch.setattr(screener, 'RECOMMENDATION_CACHE_FILE', str(cache))
+    monkeypatch.setattr(screener, 'CORE_UNIVERSE', [{'ticker': 'NEW'}, {'ticker': 'OLD'}])
+    monkeypatch.setattr(screener, 'get_benchmark_series', lambda **kw: pd.Series(
+        [100.0, 101.0, 102.0], index=pd.to_datetime(['2026-10-29', '2026-10-30', '2026-11-02'])
+    ))
+    monkeypatch.setattr(tracker, 'get_adaptive_factor_weights', lambda: {})
+    monkeypatch.setattr(db, 'is_supabase_enabled', lambda: False)
+    recorded = []
+    monkeypatch.setattr(tracker, 'record_daily_recommendations', recorded.extend)
+
+    def analyze(item, _adaptive, benchmark, session):
+        assert benchmark.index[-1] == session == FRI
+        ticker = item['ticker']
+        return {'ticker': ticker, 'market_date': (FRI if ticker == 'NEW' else THU).date().isoformat(),
+                'is_qualified': True, 'total_score': 70}
+
+    monkeypatch.setattr(screener, 'analyze_single_stock_advanced', analyze)
+    assert [r['ticker'] for r in screener.run_full_market_scan(True, FRI)] == ['NEW']
+    assert [r['market_date'] for r in recorded] == ['2026-10-30']
+    saved = json.loads(cache.read_text(encoding='utf-8'))
+    assert saved['date'] == saved['market_date'] == '2026-10-30'
+    assert saved['scan_diagnostics']['scanned'] == 1
+    assert saved['scan_diagnostics']['universe_size'] == 2
+
+    monkeypatch.setattr(screener, 'analyze_single_stock_advanced', lambda *args: None)
+    with pytest.raises(RuntimeError, match='분석할 수 있는'):
+        screener.run_full_market_scan(True, FRI)
+    assert json.loads(cache.read_text(encoding='utf-8')) == saved
+
+
+def test_daily_scan_propagates_a_failed_stage_and_skips_alert(monkeypatch):
+    calls = []
+    monkeypatch.setattr(daily_scan, 'latest_completed_market_session', lambda: FRI)
+    monkeypatch.setattr(daily_scan, 'wait_for_fresh_bars', calls.append)
+    monkeypatch.setattr(daily_scan, 'run_pattern_part', lambda session: {'date': str(session.date())})
+    monkeypatch.setattr(daily_scan, 'notify_pattern_scan_results', lambda _: pytest.fail('스캔 실패 후 알림'))
+
+    def fail_score(session):
+        assert session == FRI
+        raise RuntimeError('score scan failure')
+
+    monkeypatch.setattr(daily_scan, 'run_score_part', fail_score)
+    with pytest.raises(RuntimeError, match='score scan failure'):
+        daily_scan.main([])
+    assert calls == [FRI]
+
+
+def test_scheduled_retry_skips_only_when_both_snapshots_cover_session(monkeypatch, tmp_path):
+    pattern, score = tmp_path / 'pattern.json', tmp_path / 'score.json'
+    monkeypatch.setattr(daily_scan, 'SETUPS_FILE', pattern)
+    monkeypatch.setattr(daily_scan, 'RECOMMENDATION_CACHE_FILE', score)
+    pattern.write_text('{"date": "2026-10-30", "stale": false}', encoding='utf-8')
+    score.write_text('{"date": "2026-10-30"}', encoding='utf-8')
+    assert not daily_scan.session_already_saved(FRI)
+
+    score.write_text('{"date": "2026-10-30", "market_date": "2026-10-30"}', encoding='utf-8')
+    assert daily_scan.session_already_saved(FRI)
+    monkeypatch.setattr(daily_scan, 'latest_completed_market_session', lambda: FRI)
+    monkeypatch.setattr(daily_scan, 'wait_for_fresh_bars', lambda _: pytest.fail('중복 스캔'))
+    daily_scan.main(['--skip-current'])

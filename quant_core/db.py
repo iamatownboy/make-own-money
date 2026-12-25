@@ -17,6 +17,7 @@ _supabase_client = None
 _last_error = None
 _health_cache = None
 _health_cache_time = None
+_HISTORY_PAGE_SIZE = 500
 
 
 def inspect_jwt_role(key: str) -> str:
@@ -236,31 +237,41 @@ def db_load_history() -> Optional[List[Dict[str, Any]]]:
         return None
 
     try:
-        response = client.table("recommendation_history") \
-            .select("*") \
-            .order("date", desc=True) \
-            .execute()
-
-        if response and hasattr(response, "data") and response.data is not None:
-            items = []
-            for row in response.data:
+        items = []
+        before_id = None
+        while True:
+            query = (
+                client.table("recommendation_history").select("*")
+                .order("id", desc=True).limit(_HISTORY_PAGE_SIZE)
+            )
+            if before_id is not None:
+                query = query.lt("id", before_id)
+            rows = query.execute().data
+            if rows is None:
+                return None
+            if not rows:
+                break
+            for row in rows:
                 item = dict(row)
                 item["date"] = str(item.get("date", ""))
                 if "quant_score" in item and "ai_score" not in item:
                     item["ai_score"] = item["quant_score"]
                 items.append(item)
-            return items
+            # 프로젝트별 응답 한도가 달라 한 페이지가 짧아도 다음 ID를 확인합니다.
+            before_id = rows[-1]["id"]
+        return sorted(items, key=lambda item: item["date"], reverse=True)
     except Exception as e:
         print(f"[DB] Supabase 추천 이력 조회 실패: {e}")
         return None
 
-    return None
 
-
-def db_upsert_history_items(items: List[Dict[str, Any]]) -> bool:
+def db_upsert_history_items(
+    items: List[Dict[str, Any]], *, ignore_duplicates: bool = False
+) -> bool:
     """
     Supabase에 추천 이력 리스트를 업서트(Insert or Update)합니다.
     - 고유 키: (date, ticker, strategy_version) 복합 키
+    - 신규 추천 등록은 ignore_duplicates로 이미 저장된 성과 기록을 유지합니다.
     - [엄격한 무손실 원칙]:
       구형 DB 제약조건(date, ticker)으로 조용히 재시도하여 서로 다른 전략 버전의 데이터를 덮어쓰는
       침묵적 폴백을 엄격히 배제합니다.
@@ -313,9 +324,11 @@ def db_upsert_history_items(items: List[Dict[str, Any]]) -> bool:
 
         # 전략 버전 분리 복합 키 (date, ticker, strategy_version) 기준 단일 엄격 upsert
         try:
+            options = {"ignore_duplicates": True} if ignore_duplicates else {}
             client.table("recommendation_history").upsert(
                 records,
-                on_conflict="date,ticker,strategy_version"
+                on_conflict="date,ticker,strategy_version",
+                **options
             ).execute()
             return True
         except Exception as v_err:

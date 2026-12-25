@@ -2,11 +2,13 @@
 
 ## 근본 원인
 
-이 저장소에는 `.github/workflows/daily_scan.yml`이 있고, **평일 매일 06:30 KST에
-GitHub Actions가 원격 `main`에 직접 커밋을 push**한다.
+화~토요일 오전 06:30 KST에 GitHub Actions가 미국 정규장 종가 스캔을 예약한다.
+오전 09:17에도 확인하며, 같은 거래일의 패턴·점수제 결과가 모두 저장되어 있으면 건너뛴다.
+두 스캔이 끝나면 생성된 데이터를 원격 `main`에 커밋하고 push한다.
 
 ```yaml
 - cron: '30 21 * * 1-5'   # UTC 21:30 = KST 06:30
+- cron: '17 0 * * 2-6'    # UTC 00:17 = KST 09:17
 ...
 git add daily_recommendations.json recommendation_history.json
 git commit -m "chore(auto): Update daily recommendations and history [skip ci]"

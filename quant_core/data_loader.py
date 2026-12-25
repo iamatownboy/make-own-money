@@ -9,6 +9,7 @@ import time
 import pandas as pd
 import numpy as np
 import yfinance as yf
+import pandas_market_calendars as mcal
 from datetime import datetime, timedelta
 from typing import Callable, Dict, Iterable, Tuple, Optional
 
@@ -16,6 +17,15 @@ OHLC_COLUMNS = ['Open', 'High', 'Low', 'Close']
 
 # 일봉이 마지막 거래일까지 올라왔는지 가늠하는 표본 (대형주 + 벤치마크)
 SESSION_PROBE = ('QQQ', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL')
+NASDAQ_CALENDAR = mcal.get_calendar('NASDAQ')
+
+
+def latest_completed_market_session(now: Optional[pd.Timestamp] = None) -> pd.Timestamp:
+    """정규장이 끝난 마지막 나스닥 거래일. 휴장과 조기 폐장을 반영한다."""
+    now = pd.Timestamp.now(tz='UTC') if now is None else pd.to_datetime(now, utc=True)
+    today = now.tz_convert('America/New_York').date()
+    schedule = NASDAQ_CALENDAR.schedule(today - timedelta(days=14), today)
+    return schedule.index[schedule['market_close'] <= now][-1]
 
 
 def clean_ohlcv(df: pd.DataFrame) -> pd.DataFrame:
@@ -86,7 +96,7 @@ def wait_for_latest_daily_bars(
 
     [배경] 미국 장 마감 후 일봉이 확정되기까지 시간이 걸려, UTC 자정(뉴욕 20시) 이후에 돈 스캔은
     마지막 거래일 봉이 빠진 채(clean_ohlcv 가 NaN 행을 지움) 하루 전 종가로 계산되곤 했다.
-    max_wait_sec 안에 올라오지 않으면 False 를 돌려주고, 호출한 쪽은 경고만 남기고 계속 진행한다.
+    max_wait_sec 안에 올라오지 않으면 False 를 돌려준다.
     마지막 거래일 자체를 알 수 없을 때는 확인할 방법이 없으므로 기다리지 않고 True.
     """
     session_fn = session_fn or last_session_date
@@ -104,7 +114,7 @@ def wait_for_latest_daily_bars(
             return True
         if clock() + poll_sec > deadline:
             log(f"  ⚠️ {session.date()} 일봉이 아직 확정되지 않았습니다 "
-                f"({fresh}/{len(probe)}종목 반영). 대기를 마치고 그대로 진행합니다.")
+                f"({fresh}/{len(probe)}종목 반영). 확인 대기를 마칩니다.")
             return False
         log(f"  ⏳ {session.date()} 일봉 대기 중 ({fresh}/{len(probe)}종목 반영) - {int(poll_sec // 60)}분 뒤 다시 확인")
         sleep(poll_sec)

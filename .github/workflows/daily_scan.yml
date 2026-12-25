@@ -4,6 +4,8 @@ on:
   schedule:
     # 매주 화~토요일 한국 시간 오전 06:30 (미국 장 마감 후, UTC 21:30 월~금)
     - cron: '30 21 * * 1-5'
+    # 첫 예약이 지연되거나 누락된 경우를 위한 오전 09:17 재확인
+    - cron: '17 0 * * 2-6'
   workflow_dispatch: # GitHub 웹 UI에서 수동 실행 지원 (Actions > 이 워크플로 > Run workflow)
 
 permissions:
@@ -51,7 +53,11 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           APP_URL: ${{ secrets.APP_URL }}
         run: |
-          python scripts/daily_scan.py
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            python scripts/daily_scan.py --skip-current
+          else
+            python scripts/daily_scan.py
+          fi
 
       - name: Commit and Push Updated History
         run: |

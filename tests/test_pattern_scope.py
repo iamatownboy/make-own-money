@@ -16,15 +16,15 @@ def _rec(i, ticker, result, tf='1d'):
                      'bench_ret': 0.01}}
 
 
-def _placebo(rec, result):
-    return {'id': f'P|{rec["id"]}', 'rec_id': rec['id'], 'ticker': 'ZZZ', 'tf': rec['tf'],
+def _placebo(rec, result, i):
+    return {'id': f'P|{rec["id"]}|{i}', 'rec_id': rec['id'], 'ticker': f'ZZZ{i}', 'tf': rec['tf'],
             'rec_date': rec['rec_date'], 'eval': {'result': result}}
 
 
 def _data():
     hist = [_rec(1, 'AAPL', '적중'), _rec(2, 'MSFT', '손절'), _rec(3, 'NVDA', '진행 중'),
             _rec(4, 'TINY', '손절'), _rec(5, 'SMALL', '손절'), _rec(6, 'MICRO', '적중')]
-    placebo = [_placebo(h, '손절') for h in hist]
+    placebo = [_placebo(h, '손절', i) for h in hist for i in range(3)]
     return hist, placebo
 
 
@@ -41,7 +41,8 @@ def test_subset_summary_ignores_other_universe_records():
     cur = history_summary(*universe_subset(hist, placebo, ['AAPL', 'MSFT', 'NVDA']))
     assert (cur['total'], cur['decided'], cur['hit'], cur['stop'], cur['open']) == (3, 2, 1, 1, 1)
     assert cur['hit_rate'] == 50.0
-    assert cur['baseline']['total'] == 3 and cur['baseline_matched']['decided'] == 2
+    assert cur['baseline']['total'] == 9 and cur['baseline_matched']['decided'] == 6
+    assert cur['baseline_matched']['recommendations'] == 2
     full = history_summary(hist, placebo)
     assert full['total'] == 6 and full['decided'] == 5      # 전체는 그대로
 
@@ -66,17 +67,28 @@ def test_score_line_shows_current_universe_first_with_small_sample_warning():
     line = _score_line(s, '나스닥100')
     assert line.index('나스닥100 종목 추천 <b>3건</b>') < line.index('전체 기록')
     assert '결과 난 추천이 2건뿐이라 오차가 큽니다' in line
-    # 표본이 적으면 비교군 수치만 보이고 '차이 ±%p'는 숨긴다. 전체 기록(5건)도 같은 함수라 같은 기준은 아님
+    # 표본이 적으면 두 수치만 표시하고 차이는 숨긴다.
     cur_part = line.split('전체 기록')[0]
     assert '차이' not in cur_part
 
 
 def test_score_line_shows_diff_once_sample_is_large_enough():
     cur = {'total': 150, 'decided': RELIABLE_DECIDED, 'hit': 40, 'stop': 60, 'hit_rate': 40.0,
-           'baseline_matched': {'decided': 100, 'hit_rate': 30.0}}
+           'baseline_matched': {'decided': 300, 'recommendations': RELIABLE_DECIDED,
+                                'recommendation_hit_rate': 40.0, 'hit_rate': 30.0}}
     line = _score_line({'total': 150, 'decided': 100, 'hit': 40, 'stop': 60, 'hit_rate': 40.0, 'current': cur}, '나스닥100')
     cur_part = line.split('전체 기록')[0]
     assert '차이 <b>+10.0%p</b>' in cur_part and '오차가 큽니다' not in cur_part
+
+
+def test_score_line_hides_old_unpaired_rate_and_small_paired_gap():
+    summary = {'total': 150, 'decided': 110, 'hit': 44, 'stop': 66, 'hit_rate': 40.0,
+               'baseline_matched': {'decided': 200, 'hit_rate': 30.0}}
+    assert '무작위' not in _score_line(summary)
+    summary['baseline_matched'].update(decided=270, recommendations=90, recommendation_hit_rate=35.0)
+    line = _score_line(summary)
+    assert '추천 <b>35.0%</b>' in line and '같은 날 무작위 종목 <b>30.0%</b>' in line
+    assert '차이' not in line
 
 
 def test_score_line_when_no_current_records_yet():

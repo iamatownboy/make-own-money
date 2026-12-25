@@ -33,6 +33,11 @@ from quant_core.tracker import (
 )
 
 
+@pytest.fixture(autouse=True)
+def local_recommendation_history(monkeypatch):
+    monkeypatch.setattr("quant_core.tracker.db_load_history", lambda: None)
+
+
 def make_dummy_ohlcv(days: int = 100, base_price: float = 100.0, trend: float = 0.001) -> pd.DataFrame:
     """테스트용 합성 OHLCV 데이터프레임 생성"""
     np.random.seed(42)

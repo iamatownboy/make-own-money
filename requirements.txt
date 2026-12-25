@@ -5,3 +5,4 @@ numpy>=1.24.0
 plotly>=5.20.0
 supabase>=2.10.0
 pytz>=2024.1
+pandas-market-calendars>=5,<6

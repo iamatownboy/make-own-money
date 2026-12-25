@@ -18,11 +18,11 @@ from html import escape
 from datetime import datetime
 import yfinance as yf
 
-from quant_core.data_loader import fetch_stock_data, PORTFOLIO_CONFIG
+from quant_core.data_loader import fetch_stock_data, latest_completed_market_session, PORTFOLIO_CONFIG
 from quant_core.indicators import calculate_all_indicators
 from quant_core.prediction import evaluate_technical_health, predict_price_scenarios
-from quant_core.screener import run_full_market_scan
-from quant_core.db import is_supabase_enabled, get_supabase_diagnostics
+from quant_core.screener import load_score_snapshot, run_full_market_scan
+from quant_core.db import get_supabase_diagnostics
 from pattern_tab import render_pattern_tab
 from ui_styles import render_styles
 
@@ -177,7 +177,7 @@ if 'port_selected_ticker' not in st.session_state:
 def render_quant_performance_tracker(key_suffix: str = ""):
     """통계 기반 성과 추적 및 버전별 가중치 보정 로그 UI 렌더러."""
     try:
-        from quant_core.tracker import evaluate_and_learn_from_history, CURRENT_STRATEGY_VERSION
+        from quant_core.tracker import evaluate_and_learn_from_history
 
         col_title, col_ver = st.columns([2, 1])
         with col_title:
@@ -194,15 +194,17 @@ def render_quant_performance_tracker(key_suffix: str = ""):
             )
             target_version = version_map[selected_label]
 
-        track_res = evaluate_and_learn_from_history(strategy_version=target_version)
+        track_res = evaluate_and_learn_from_history(strategy_version=target_version, refresh_prices=False)
         adaptive = track_res.get('adaptive_weights', {})
         comp_cnt = track_res.get('completed_count', 0)
         ong_cnt = track_res.get('ongoing_count', 0)
         tot_cnt = track_res.get('total_recs', 0)
+        signal_days = track_res['completed_signal_dates']
+        return_samples = track_res['realized_return_samples']
         ev_val = track_res.get('expected_value', 0.0)
         pf_display = track_res.get('profit_factor_display', str(track_res.get('profit_factor', 0.0)))
         win_r = track_res.get('win_rate', 0.0)
-        net_ret = track_res.get('avg_return_net', 0.0)
+        gross_ret = track_res.get('avg_return', 0.0)
         rule_desc = {
             "v1.0.0": "<b>동결 전략 규칙 (v1.0.0)</b>: 최소 점수 68점 / 최소 손익비 1.20:1 / 20거래일 만료 / 동적 매물대 손익비 (왕복비용 0.25% 차감)",
             "legacy": "<b>구버전 이력 (legacy)</b>: 전략 버전 분리 이전의 초기 추천 데이터 (동결 규칙 미적용)",
@@ -210,30 +212,31 @@ def render_quant_performance_tracker(key_suffix: str = ""):
         }.get(target_version, "")
         st.markdown(f"""
         <div class="qs-trust">
-          <p><b>표본 신뢰도: {escape(track_res.get('sample_tier', '실험 단계'))}</b><br>
-          오차범위: {escape(track_res.get('sample_error_margin', '±20%p 이상'))}</p>
+          <p><b>{escape(track_res.get('sample_tier', '실험 단계'))}</b> · 완료 {comp_cnt}건, 추천일 {signal_days}일</p>
           <p class="qs-caption">{escape(track_res.get('sample_tier_desc', ''))}</p>
           <p class="qs-caption">{rule_desc}</p>
         </div>
         """, unsafe_allow_html=True)
         if comp_cnt > 0:
             ev_color = "qs-positive" if ev_val >= 0 else "qs-negative"
-            net_color = "qs-positive" if net_ret >= 0 else "qs-negative"
+            gross_color = "qs-positive" if gross_ret >= 0 else "qs-negative"
+            ev_display = f"{ev_val:+}%" if return_samples else "집계 전"
+            gross_display = f"{gross_ret:+}%" if return_samples else "집계 전"
+            pf_display = pf_display if return_samples else "집계 전"
             st.markdown(f"""
             <dl class="qs-performance-grid">
-              <div><dt>1회 기대값 (EV)</dt><dd class="{ev_color}">{ev_val:+}%</dd><small>1회 추천당 장기기대</small></div>
-              <div><dt>Profit Factor</dt><dd class="qs-warning">{pf_display}</dd><small>총이익 / 총손실</small></div>
-              <div><dt>실제 승률 (N={comp_cnt})</dt><dd class="qs-positive">{win_r}%</dd><small>{track_res.get('wins', 0)}승 {track_res.get('losses', 0)}패</small></div>
-              <div><dt>순수익률 (비용차감)</dt><dd class="{net_color}">{net_ret:+}%</dd><small>슬리피지 0.25% 반영</small></div>
+              <div><dt>거래당 평균 순수익률</dt><dd class="{ev_color}">{ev_display}</dd><small>기록별 거래 비용 차감 · {return_samples}건</small></div>
+              <div><dt>Profit Factor</dt><dd class="qs-warning">{pf_display}</dd><small>비용 차감 전 총이익 ÷ 총손실</small></div>
+              <div><dt>완료 건 중 성공률</dt><dd class="qs-positive">{win_r}%</dd><small>목표 도달 또는 추천가 이상으로 만료</small></div>
+              <div><dt>거래당 평균 수익률</dt><dd class="{gross_color}">{gross_display}</dd><small>거래 비용 차감 전</small></div>
             </dl>
             <p class="qs-caption">[{target_version}] 누적 추천: 총 {tot_cnt}개 (완료 {comp_cnt}건 / 진행 중 {ong_cnt}건)<br>
             평균 이익 +{track_res.get('avg_win', 0.0)}% vs 평균 손실 {track_res.get('avg_loss', 0.0)}%</p>
             """, unsafe_allow_html=True)
+        elif ong_cnt:
+            st.markdown(f'<p class="qs-copy">추천 {ong_cnt}건을 추적 중입니다. 완료된 기록부터 성과에 반영합니다.</p>', unsafe_allow_html=True)
         else:
-            st.markdown(f"""
-            <p class="qs-copy"><b>[{target_version}] 현재 상태</b>: <b>{ong_cnt}개 종목 실시간 성과 추적 중</b>
-            (익절/손절 도달 시 기대값·Profit Factor 자동 산출)</p>
-            """, unsafe_allow_html=True)
+            st.markdown('<p class="qs-copy">선택한 전략의 추천 이력이 없습니다.</p>', unsafe_allow_html=True)
 
         penalized = adaptive.get('penalized_factors', [])
         boosted = adaptive.get('boosted_factors', [])
@@ -250,13 +253,13 @@ def render_quant_performance_tracker(key_suffix: str = ""):
             cd_names = [f"{v['name']}({k})" for k, v in cooldowns.items()]
             st.markdown(f'<p class="qs-feedback qs-warning"><b>최근 손절 쿨다운</b>: {escape(", ".join(cd_names))} (추천 감점 -12점)</p>', unsafe_allow_html=True)
         if failures:
-            st.markdown('<h3 class="qs-section">최근 실패 원인 진단 (성과 감사 로그)</h3>', unsafe_allow_html=True)
+            st.markdown('<h3 class="qs-section">최근 손절 기록</h3>', unsafe_allow_html=True)
             for fn in failures[-3:]:
                 st.markdown(f"""
                 <div class="qs-audit"><b>{escape(fn['name'])} ({escape(fn['ticker'])})</b> / {escape(fn['date'])}<br>
-                원인: <span class="qs-negative">{escape(fn['reason'])}</span></div>
+                <span class="qs-negative">{escape(fn['reason'])}</span></div>
                 """, unsafe_allow_html=True)
-        st.markdown('<p class="qs-caption">※ 매일 장 마감 후 추천 종목의 실제 주가 궤적을 추적하여 손익비와 성공/실패 원인을 엄밀하게 재산출합니다.</p>', unsafe_allow_html=True)
+        st.markdown('<p class="qs-caption">장 마감 후 실행한 추적 작업의 저장 결과입니다.</p>', unsafe_allow_html=True)
     except Exception as e:
         st.caption(f"성과 추적 데이터 분석 중: {e}")
 
@@ -278,6 +281,7 @@ with tab_pattern:
 # ==============================================================================
 with tab_rec:
     render_styles("score.css")
+    score_session = latest_completed_market_session()
     top_col1, top_col2 = st.columns([3, 2])
     with top_col1:
         st.markdown('<h1 class="qs-title">점수제 추천</h1>', unsafe_allow_html=True)
@@ -305,32 +309,52 @@ with tab_rec:
     with top_col2:
         top_btn1, top_btn2 = st.columns([1.7, 1])
         with top_btn1:
-            if st.button("오늘자 재스캔", use_container_width=True):
+            if st.button("최근 종가 재스캔", use_container_width=True):
                 with st.spinner("과거 패턴 통계 검증 및 다각도 퀀트 스캔을 진행 중입니다..."):
-                    run_full_market_scan(force_refresh=True)
-                st.rerun()
+                    try:
+                        run_full_market_scan(force_refresh=True, expected_session=score_session)
+                    except RuntimeError as exc:
+                        st.error(f"점수제 스캔을 완료하지 못했습니다. {exc}")
+                    except OSError:
+                        st.error("점수제 결과를 저장하지 못했습니다.")
+                    else:
+                        st.rerun()
         with top_btn2:
             if st.button("로그아웃", use_container_width=True):
                 st.session_state.is_authenticated = False
                 st.rerun()
     st.markdown('<p class="qs-intro">피보나치 지지·빗각 돌파·다이버전스 타점 및 최소 손익비(1.20:1 이상)·최소 퀀트 점수(68점 이상) 커트라인을 통과한 엄선 종목입니다. (뉴욕 증시 거래일 기준)</p>', unsafe_allow_html=True)
-    recs = run_full_market_scan(force_refresh=False)
+    score_snapshot = load_score_snapshot(score_session)
+    score_date = score_snapshot.get('market_date')
+    recs = score_snapshot.get('recommendations', [])
+    diagnostics = score_snapshot.get('scan_diagnostics', {})
+    if score_date:
+        st.caption(f"{score_date} 미국 정규장 종가 기준")
+        if score_date != score_session.date().isoformat():
+            st.warning(f"최근 거래일({score_session.date()})의 점수제 결과가 아직 저장되지 않았습니다.")
+        if diagnostics.get('scanned', 0) < diagnostics.get('universe_size', 0):
+            st.warning(f"종가로 분석 가능한 {diagnostics['scanned']}개 종목을 확인했습니다. "
+                       f"전체 대상은 {diagnostics['universe_size']}개입니다.")
+    elif score_snapshot:
+        st.warning("이전 저장본을 표시하고 있습니다. 이 기록에서 사용한 종가의 거래일은 확인할 수 없습니다.")
+    else:
+        st.info("저장된 점수제 스캔 결과가 없습니다.")
+
     if not recs:
-        st.markdown("""
-        <section class="qs-empty">
-          <h2 class="qs-empty-title">오늘은 시장 진입 적격 종목이 없습니다 (현금 관망 권고)</h2>
-          <p>현재 82개 종목 중 엄격한 리스크 관리 커트라인(최소 점수 68점 이상, 손익비 1.2 이상, 최근 손절 쿨다운 미해당)을 만족하는 안전한 타점이 포착되지 않았습니다.</p>
-          <p><b>손실 위험이 높은 애매한 장세에서는 무리한 진입 대신 현금을 보유하고 관망하는 것이 가장 훌륭한 퀀트 전략입니다.</b></p>
-        </section>
-        """, unsafe_allow_html=True)
+        if score_snapshot:
+            st.markdown("""
+            <section class="qs-empty">
+              <h2 class="qs-empty-title">저장된 스캔에서 기준을 통과한 종목이 없습니다</h2>
+              <p>분석한 종목 중 최소 68점, 손익비 1.2 이상, 최근 손절 쿨다운 조건을 모두 충족한 종목이 없었습니다.</p>
+            </section>
+            """, unsafe_allow_html=True)
         with st.expander("통계 기반 성과 추적 & 규칙 기반 가중치 보정 로그", expanded=True):
             render_quant_performance_tracker(key_suffix="empty")
     else:
         active_rec = next((r for r in recs if r['ticker'] == st.session_state.rec_selected_ticker), recs[0])
         rec_col_side, rec_col_main = st.columns([1, 2], gap="large")
         with rec_col_side:
-            st.markdown('<h2 class="qs-section">오늘의 유망주 리스트</h2>', unsafe_allow_html=True)
-            st.markdown('<p class="qs-caption">오늘의 나스닥 퀀트 유망주 Top 7</p>', unsafe_allow_html=True)
+            st.markdown('<h2 class="qs-section">점수 상위 종목</h2>', unsafe_allow_html=True)
             for idx, r in enumerate(recs, 1):
                 t = r['ticker']
                 is_active = (t == active_rec['ticker'])
@@ -353,7 +377,7 @@ with tab_rec:
                     <div class="stock-unified-card qs-stock {'active' if is_active else ''}">
                       <div class="qs-stock-top"><span>#{idx} {escape(r['name'])}</span><span class="qs-stock-ticker">{escape(t)}</span></div>
                       <div class="qs-stock-status {status_color}">{status_tag}</div>
-                      <div class="qs-stock-values"><span>현재가 <b>${r['current_price']:.2f}</b></span><span class="qs-positive">1차목표 <b>+{t1_p:.1f}%</b></span></div>
+                      <div class="qs-stock-values"><span>기준 종가 <b>${r['current_price']:.2f}</b></span><span class="qs-positive">1차목표 <b>+{t1_p:.1f}%</b></span></div>
                       <div class="qs-stock-notes"><span>손익비 <b>{rr}:1</b></span><span>{wall_st_note}</span></div>
                       <div class="qs-stock-tags">{tags_html}</div>
                     </div>
@@ -380,7 +404,7 @@ with tab_rec:
               <h2 class="qs-detail-title">{escape(active_rec['name'])}<span>({escape(active_rec['ticker'])})</span></h2>
               <div class="qs-context"><span>{escape(active_rec['category'])}</span><span>{escape(active_rec.get('pattern_status', '타점 관찰'))}</span></div>
               <div class="qs-overview">
-                <div class="qs-price"><small>현재가</small>${active_rec['current_price']:.2f}</div>
+                <div class="qs-price"><small>기준 종가</small>${active_rec['current_price']:.2f}</div>
                 <dl>
                   <div><dt>단기 1차 기대수익</dt><dd class="qs-positive">+{t1_pct:.1f}%</dd></div>
                   <div><dt>퀀트 기술 점수</dt><dd>{active_rec['total_score']}점</dd></div>

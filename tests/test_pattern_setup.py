@@ -106,6 +106,30 @@ def test_evaluate_open():
     assert evaluate_recommendation(rec, df)['result'] == '진행 중'
 
 
+def test_evaluate_requires_a_quote_on_the_recommendation_date():
+    df = _bars([(120, 122, 119, 120), (160, 170, 150, 165)])
+    df.index = pd.to_datetime(['2025-01-02', '2025-01-06'])
+    rec = {'rec_date': '2025-01-03', 'tf': '1d', 'L': 100, 'H': 200, 'price': 120}
+    assert evaluate_recommendation(rec, df)['result'] == '데이터 없음'
+
+
+def test_evaluate_scales_prices_after_a_split_and_requires_equal_qqq_dates():
+    df = _bars([(60, 61, 59, 60), (60, 80, 56, 75)])
+    rec = {'rec_date': '2025-01-01', 'tf': '1d', 'L': 100, 'H': 200, 'price': 120}
+    ev = evaluate_recommendation(rec, df, df['Close'].iloc[:1])
+    assert ev['result'] == '적중'
+    assert ev['entry_price'] == pytest.approx(60)
+    assert ev['bench_ret'] is None
+
+
+def test_evaluate_does_not_buy_again_after_opening_above_first_target():
+    df = _bars([(120, 122, 118, 120), (151, 152, 105, 120)])
+    rec = {'rec_date': '2025-01-01', 'tf': '1d', 'L': 100, 'H': 200, 'price': 120}
+    ev = evaluate_recommendation(rec, df)
+    assert ev['result'] == '적중'
+    assert ev['entry_price'] == pytest.approx(120)
+
+
 # 7. 주봉 날짜는 실제 마지막 거래일 (미래 날짜 금지)
 def test_weekly_labels_are_actual_last_trading_day():
     idx = pd.bdate_range('2026-09-01', '2026-09-22')     # 9/22 화요일에서 끝
@@ -180,6 +204,14 @@ def test_placebos_same_geometry_deterministic_and_vol_matched(tmp_path, monkeypa
     assert [p['ticker'] for p in pl] == [p['ticker'] for p in pl2]
     # 이미 있으면 더 만들지 않음
     assert len(ps.ensure_placebos(hist, full, list(full.keys()))) == ps.PLACEBO_PER_REC
+    # 처음 검색에서 하나만 찾았더라도 재시도에서 같은 종목을 다시 선택하지 않는다.
+    first = pl[0]
+    ps._save_json(ps.PLACEBO_FILE, [first])
+    full['STALE'] = full[first['ticker']].iloc[:-1]
+    pl3 = ps.ensure_placebos(hist, full, list(full))
+    assert pl3[0] == first
+    assert len({p['ticker'] for p in pl3}) == len({p['id'] for p in pl3}) == ps.PLACEBO_PER_REC
+    assert 'STALE' not in {p['ticker'] for p in pl3}
 
 
 # 11. 요약: 결과 난 추천과 같은 날짜의 비교군끼리 비교
@@ -190,13 +222,16 @@ def test_history_summary_includes_matched_baseline():
         {'id': 'C', 'tf': '1d', 'eval': {'result': '진행 중'}},
     ]
     placebo = [
-        {'rec_id': 'A', 'eval': {'result': '손절'}}, {'rec_id': 'A', 'eval': {'result': '적중'}},
-        {'rec_id': 'B', 'eval': {'result': '손절'}},
-        {'rec_id': 'C', 'eval': {'result': '적중'}},     # 진짜 추천이 아직 진행 중 -> 비교에서 제외
+        {'rec_id': rec_id, 'ticker': f'P{i}', 'eval': {'result': result}}
+        for rec_id, results in [('A', ['손절', '적중', '손절']), ('B', ['손절', '손절', '진행 중']),
+                                ('C', ['적중', '적중', '적중'])]
+        for i, result in enumerate(results)
     ]
     s = history_summary(hist, placebo)
     assert s['hit_rate'] == 50.0
-    assert s['baseline']['decided'] == 4
+    assert s['baseline']['decided'] == 8
+    assert s['baseline_matched']['recommendations'] == 1
+    assert s['baseline_matched']['recommendation_hit_rate'] == 100.0
     assert s['baseline_matched']['decided'] == 3
     assert s['baseline_matched']['hit_rate'] == pytest.approx(33.3, abs=0.1)
 
@@ -344,11 +379,15 @@ def test_load_ndx100_saves_list_and_falls_back(tmp_path, monkeypatch):
         return _Resp(body['v'])
 
     monkeypatch.setattr(ps.urllib.request, 'urlopen', urlopen)
-    assert list(ps.load_ndx100().ticker) == syms
+    downloaded = ps.load_ndx100()
+    assert list(downloaded.ticker) == syms
+    assert downloaded.attrs['universe_from_cache'] is False
     assert os.path.exists(ps.NDX_CACHE)
 
     body['v'] = None                                # 조회 실패 -> 저장본
-    assert list(ps.load_ndx100().ticker) == syms
+    cached = ps.load_ndx100()
+    assert list(cached.ticker) == syms
+    assert cached.attrs['universe_from_cache'] is True
     body['v'] = _ndx_raw(syms[:20])                 # 종목이 너무 적게 온 이상 응답 -> 저장본, 저장본을 덮어쓰지 않음
     assert list(ps.load_ndx100().ticker) == syms
     assert len(pd.read_csv(ps.NDX_CACHE)) == 100
@@ -370,13 +409,14 @@ def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
         {'ticker': ['AAA', 'BBB', 'ZZZ'], 'name': ['Alpha', 'Beta', 'Zeta']}))
     monkeypatch.setattr(ps, 'load_ndx100', lambda: pd.DataFrame(
         {'ticker': ['AAA', 'BBB'], 'name': ['Alpha Inc. Common Stock', 'Beta Inc. Common Stock']}))
-    asked, pools = [], []
+    asked, pools, scanned = [], [], []
+    idx = pd.bdate_range('2025-01-01', periods=300)
 
     def fake_download(tickers, period, **kw):
         asked.append((list(tickers), period))
-        idx = pd.bdate_range('2025-01-01', periods=300)
         return {t: pd.DataFrame({'Open': 100.0, 'High': 101.0, 'Low': 99.0, 'Close': 100.0,
-                                 'Volume': 1e6}, index=idx) for t in tickers}
+                                 'Volume': 1e6}, index=idx[:-1] if t == 'BBB' else idx)
+                for t in tickers + ['ZZZ']}
 
     def boom(*a, **kw):
         raise AssertionError('나스닥100 모드에서는 유동성·시총 필터를 쓰지 않는다')
@@ -385,13 +425,49 @@ def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
     monkeypatch.setattr(ps, 'large_cap_tickers', boom)
     monkeypatch.setattr(ps, 'liquid_tickers', boom)
     monkeypatch.setattr(ps, 'ensure_placebos', lambda hist, full, pool: pools.append(sorted(pool)) or [])
-    out = ps.run_pattern_scan(verbose=False)
+    monkeypatch.setattr(ps, 'scan_universe', lambda full, names: scanned.extend(full) or {'setups': [], 'watch': []})
+
+    ps._save_json(ps.SETUPS_FILE, {'date': str(idx[-2].date()), 'setups': [{'ticker': 'KEEP'}]})
+    with pytest.raises(RuntimeError, match='QQQ'):
+        ps.run_pattern_scan(verbose=False, expected_session=idx[-1] + pd.offsets.BDay())
+    assert ps._load_json(ps.SETUPS_FILE, {})['setups'] == [{'ticker': 'KEEP'}]
+    assert not os.path.exists(ps.HISTORY_FILE)
+    asked.clear()
+
+    out = ps.run_pattern_scan(verbose=False, expected_session=idx[-1])
     assert asked == [(['AAA', 'BBB', 'QQQ', 'GLD'], '4y')]  # 'ZZZ'(비구성종목)·3개월 유동성 조회 없음, QQQ 중복 없음
-    assert pools == [['AAA', 'BBB']]                       # ETF·벤치마크는 무작위 비교군 풀에서 제외
+    assert scanned == ['AAA']                              # 구버전 시세, ETF, 캐시의 비구성 종목 제외
+    assert pools == [['AAA']]
     assert [e['ticker'] for e in out['etf']] == ['QQQ', 'GLD']
     assert out['universe_name'] == 'ndx100' and out['universe'] == 2 and out['liquid'] == 2
+    assert out['scanned'] == 1
     assert out['min_market_cap'] is None
     assert json.load(open(ps.SETUPS_FILE, encoding='utf-8'))['universe_name'] == 'ndx100'
+
+
+def test_download_handles_single_ticker_multiindex(monkeypatch):
+    import yfinance as yf
+    import quant_core.pattern_scanner as ps
+
+    bars = _bars([(120, 121, 119, 120)]).assign(Volume=1000)
+    monkeypatch.setattr(yf, 'download', lambda *args, **kwargs: pd.concat({'QQQ': bars}, axis=1))
+    monkeypatch.setattr(ps.time, 'sleep', lambda _: None)
+    assert ps.download_daily(['QQQ'], '4y', verbose=False)['QQQ'].equals(bars)
+
+
+def test_evaluation_keeps_result_when_quotes_regress_and_retries_missing_ticker(tmp_path, monkeypatch):
+    import quant_core.pattern_scanner as ps
+
+    monkeypatch.setattr(ps, 'HISTORY_FILE', str(tmp_path / 'history.json'))
+    bars = _bars([(120, 122, 118, 120), (121, 151, 119, 149)])
+    rec = {'rec_date': '2025-01-01', 'tf': '1d', 'L': 100, 'H': 200, 'price': 120, 'ticker': 'TEST'}
+    hit = evaluate_recommendation(rec, bars)
+    ps._save_json(ps.HISTORY_FILE, [{**rec, 'eval': hit}])
+    assert ps.evaluate_history({'TEST': bars.iloc[:-1]}, None)[0]['eval'] == hit
+    fetched = []
+    monkeypatch.setattr(ps, 'download_daily', lambda ts, *args, **kwargs: fetched.extend(ts) or {'TEST': bars})
+    assert ps.evaluate_history({'TEST': pd.DataFrame()}, None)[0]['eval'] == hit
+    assert fetched == ['TEST']
 
 
 # 17-1. ETF 현황판: 숫자 계산, 규칙에 해당하면 구간 표시, 해당 없으면 구간 없음, 시세 부족은 건너뜀
