@@ -5,24 +5,15 @@ quant_core/screener.py
 
 import os
 import json
+from tempfile import NamedTemporaryFile
 import pandas as pd
 import numpy as np
 import yfinance as yf
 from datetime import datetime
 from typing import List, Dict, Any
 from threading import Lock
-import pytz
 
-
-def get_ny_market_date_str() -> str:
-    """미국 동부 뉴욕 증시(US/Eastern) 거래일 날짜 문자열 반환"""
-    try:
-        eastern = pytz.timezone('US/Eastern')
-        return datetime.now(eastern).strftime('%Y-%m-%d')
-    except Exception:
-        return datetime.now().strftime('%Y-%m-%d')
-
-from .data_loader import fetch_stock_data, clean_ohlcv
+from .data_loader import fetch_stock_data, clean_ohlcv, latest_completed_market_session
 from .indicators import (
     calculate_all_indicators,
     calculate_supertrend,
@@ -32,6 +23,7 @@ from .indicators import (
     detect_candlestick_reversal
 )
 from .prediction import predict_price_scenarios
+from .tracker import CURRENT_STRATEGY_VERSION, matched_adjustments
 
 # 스크리닝 대상 나스닥/미국 핵심 성장주 유니버스 (82개 종합 테크/혁신주)
 CORE_UNIVERSE = [
@@ -133,18 +125,19 @@ CORE_UNIVERSE = [
 RECOMMENDATION_CACHE_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'daily_recommendations.json')
 
 
+MIN_COVERAGE = 0.8     # 대상 종목 중 이만큼은 그날 종가로 분석돼야 결과를 저장한다
 BENCHMARK_TICKER = 'QQQ'
 _BENCHMARK_CACHE = {}
 _BENCHMARK_LOCK = Lock()
 
 
-def get_benchmark_series(period: str = '2y') -> pd.Series:
+def get_benchmark_series(period: str = '2y', refresh: bool = False) -> pd.Series:
     """
     벤치마크(QQQ) 종가 시계열을 1회만 받아 프로세스 내에서 재사용합니다.
     실패 시 None을 반환하며, 호출부는 벤치마크 없이도 동작해야 합니다.
     """
     with _BENCHMARK_LOCK:
-        if period in _BENCHMARK_CACHE:
+        if not refresh and period in _BENCHMARK_CACHE:
             return _BENCHMARK_CACHE[period]
     try:
         bdf = clean_ohlcv(yf.Ticker(BENCHMARK_TICKER).history(period=period, interval='1d'))
@@ -155,8 +148,9 @@ def get_benchmark_series(period: str = '2y') -> pd.Series:
             series.index = pd.to_datetime(series.index).normalize()
     except Exception:
         series = None
-    with _BENCHMARK_LOCK:
-        _BENCHMARK_CACHE[period] = series
+    if series is not None:
+        with _BENCHMARK_LOCK:
+            _BENCHMARK_CACHE[period] = series
     return series
 
 
@@ -218,16 +212,15 @@ def evaluate_pattern_match(df_slice: pd.DataFrame, pattern_type: str = 'auto') -
     return False
 
 
-def get_market_context_regime() -> Dict[str, Any]:
+def get_market_context_regime(close: pd.Series = None) -> Dict[str, Any]:
     """
     실시간 나스닥 지수(QQQ)를 바탕으로 실제 거시 시장 레짐(Market Regime)을 산출합니다.
     """
     try:
-        df_mkt = clean_ohlcv(yf.Ticker("QQQ").history(period="3mo", interval="1d"))
-        if df_mkt is None or df_mkt.empty or len(df_mkt) < 20:
+        if close is None:
+            close = get_benchmark_series(period='3mo', refresh=True)
+        if close is None or len(close) < 20:
             return {'regime': '정상장세', 'nasdaq_trend': '중립', 'volatility': '보통'}
-
-        close = df_mkt['Close']
         curr_p = float(close.iloc[-1])
         ma20 = float(close.tail(20).mean())
         ma50 = float(close.tail(min(50, len(close))).mean())
@@ -470,7 +463,8 @@ def backtest_pattern_reliability(
 
 
 
-def analyze_single_stock_advanced(stock_item: Dict[str, str], adaptive_data: Dict[str, Any] = None, benchmark: pd.Series = None) -> Dict[str, Any]:
+def analyze_single_stock_advanced(stock_item: Dict[str, str], adaptive_data: Dict[str, Any] = None,
+                                  benchmark: pd.Series = None, expected_session: pd.Timestamp = None) -> Dict[str, Any]:
     """
     단일 종목에 대해 기술적/기본적/모멘텀 분석을 수행하고, AI 자가 학습 피드백(실패 페널티 및 쿨다운)을 적용합니다.
     """
@@ -486,6 +480,10 @@ def analyze_single_stock_advanced(stock_item: Dict[str, str], adaptive_data: Dic
         if df is None or df.empty or len(df) < 50:
             df = clean_ohlcv(t.history(period='1y', interval='1d'))
             if df is None or df.empty or len(df) < 30:
+                return None
+        if expected_session is not None:
+            df = df.loc[:expected_session]
+            if len(df) < 30 or df.index[-1].normalize() != expected_session:
                 return None
             
         df = calculate_all_indicators(df)
@@ -671,19 +669,16 @@ def analyze_single_stock_advanced(stock_item: Dict[str, str], adaptive_data: Dic
 
         # --- [4] 성과 피드백 & 실패 페널티 적용 ---
         if adaptive_data:
-            factor_adjustments = adaptive_data.get('factor_adjustments', {})
             cooldown_tickers = adaptive_data.get('cooldown_tickers', {})
             
             # 1) 팩터별 성공/실패율에 따른 가중치 보너스 또는 페널티 적용
             total_adj = 0
-            for tag in tags:
-                if tag in factor_adjustments:
-                    adj = factor_adjustments[tag]
-                    total_adj += adj
-                    if adj < 0:
-                        reasons.append({'category': '성과 피드백 보정', 'text': f"최근 '{tag}' 패턴의 실패율 상승으로 가중치 페널티 감점({adj}점)이 적용되었습니다."})
-                    elif adj > 0:
-                        reasons.append({'category': '성과 피드백 보정', 'text': f"최근 '{tag}' 패턴의 고승률 유지로 가중치 보너스(+{adj}점)가 가산되었습니다."})
+            for tag, adj in matched_adjustments(tags, adaptive_data.get('factor_adjustments', {})).items():
+                total_adj += adj
+                if adj < 0:
+                    reasons.append({'category': '성과 피드백 보정', 'text': f"최근 '{tag}' 패턴의 실패율 상승으로 가중치 페널티 감점({adj}점)이 적용되었습니다."})
+                else:
+                    reasons.append({'category': '성과 피드백 보정', 'text': f"최근 '{tag}' 패턴의 고승률 유지로 가중치 보너스(+{adj}점)가 가산되었습니다."})
             
             tech_score = max(0, tech_score + total_adj)
             
@@ -740,6 +735,7 @@ def analyze_single_stock_advanced(stock_item: Dict[str, str], adaptive_data: Dic
             'pattern_status': pattern_status,
             'status_color': status_color,
             'tags': tags[:4],
+            'all_tags': tags,
             'core_reasons': core_reasons,
             'fibonacci': fib,
             'trendline': trendline,
@@ -753,10 +749,11 @@ def analyze_single_stock_advanced(stock_item: Dict[str, str], adaptive_data: Dic
             'stop_loss_pct': stop_loss_pct,
             'risk_reward_ratio': risk_reward_ratio,
             'is_qualified': is_qualified,
-            'strategy_version': 'v1.0.0',
+            'strategy_version': CURRENT_STRATEGY_VERSION,
             'rules': {'min_score': 68, 'min_rr': 1.20, 'holding_days': 20},
             'fee_slippage_pct': 0.25,
             'atr': pred.get('atr', round(curr_price * 0.03, 2)),
+            'market_date': df.index[-1].date().isoformat(),
             'updated_at': datetime.now().strftime('%Y-%m-%d %H:%M')
         }
 
@@ -765,77 +762,69 @@ def analyze_single_stock_advanced(stock_item: Dict[str, str], adaptive_data: Dic
         return None
 
 
-def run_full_market_scan(force_refresh: bool = False) -> List[Dict[str, Any]]:
-    """
-    유니버스 전체를 스캔하고 상위 유망 종목을 선별하여 캐시에 저장합니다.
-    1. Supabase 클라우드 캐시 우선 확인
-    2. 로컬 JSON 캐시 확인
-    3. 필요 시 82개 유니버스 전수 스캔 후 양쪽 캐시 동시 저장
-    """
-    from .db import db_load_daily_cache, db_save_daily_cache, is_supabase_enabled
+def load_score_snapshot(expected_session: pd.Timestamp = None) -> Dict[str, Any]:
+    """저장된 스캔 결과만 읽는다. 오래된 기록은 화면에서 기준일을 확인할 수 있게 남긴다."""
+    from .db import db_load_daily_cache
 
-    today_str = get_ny_market_date_str()
-
-    if not force_refresh:
-        # 1. Supabase 클라우드 캐시 우선 확인
-        if is_supabase_enabled():
-            cloud_cached = db_load_daily_cache(today_str)
-            if cloud_cached:
-                try:
-                    from .tracker import record_daily_recommendations
-                    record_daily_recommendations(cloud_cached)
-                except Exception:
-                    pass
-                return cloud_cached
-
-        # 2. 로컬 JSON 캐시 폴백 확인
-        if os.path.exists(RECOMMENDATION_CACHE_FILE):
-            try:
-                with open(RECOMMENDATION_CACHE_FILE, 'r', encoding='utf-8') as f:
-                    cached = json.load(f)
-                    cache_date = cached.get('date', '')
-                    if cache_date == today_str and 'recommendations' in cached:
-                        cached_recs = cached['recommendations']
-                        if is_supabase_enabled() and cached_recs:
-                            try:
-                                db_save_daily_cache(today_str, cached_recs)
-                            except Exception:
-                                pass
-                        try:
-                            from .tracker import record_daily_recommendations
-                            record_daily_recommendations(cached_recs)
-                        except Exception:
-                            pass
-                        return cached_recs
-            except Exception:
-                pass
-
+    session = expected_session if expected_session is not None else latest_completed_market_session()
+    session_date = session.date().isoformat()
     try:
-        from .tracker import get_adaptive_factor_weights
-        adaptive_data = get_adaptive_factor_weights()
-    except Exception:
-        adaptive_data = {}
+        with open(RECOMMENDATION_CACHE_FILE, encoding='utf-8') as f:
+            local = json.load(f)
+        if not isinstance(local, dict) or not isinstance(local.get('recommendations'), list):
+            local = {}
+    except (OSError, ValueError):
+        local = {}
+    if local.get('market_date') == session_date:
+        return local
+    cloud = db_load_daily_cache(session_date)
+    if cloud and all(r.get('market_date') == session_date for r in cloud):
+        return {'date': session_date, 'market_date': session_date, 'recommendations': cloud}
+    return local
+
+
+def run_full_market_scan(force_refresh: bool = False, expected_session: pd.Timestamp = None) -> List[Dict[str, Any]]:
+    """마지막 정규장 종가로 적격 종목을 선별하고 추천 이력과 캐시에 저장한다."""
+    from .db import db_save_daily_cache, is_supabase_enabled
+    from .tracker import get_adaptive_factor_weights, read_history_file, record_daily_recommendations
+
+    session = expected_session if expected_session is not None else latest_completed_market_session()
+    session_date = session.date().isoformat()
+    if not force_refresh:
+        cached = load_score_snapshot(session)
+        if cached.get('market_date') == session_date:
+            return cached['recommendations']
+
+    adaptive_data = get_adaptive_factor_weights()
 
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
     # 벤치마크(QQQ)는 전 종목이 공유하므로 스캔 시작 전 1회만 수집
-    benchmark_series = get_benchmark_series(period='2y')
+    benchmark_series = get_benchmark_series(period='2y', refresh=True)
+    if benchmark_series is not None:
+        benchmark_series = benchmark_series.loc[:session]
+    if benchmark_series is None or benchmark_series.empty or benchmark_series.index[-1] != session:
+        raise RuntimeError(f'{session_date} QQQ 종가를 받지 못했습니다.')
 
     results = []
     with ThreadPoolExecutor(max_workers=10) as executor:
-        futures = {executor.submit(analyze_single_stock_advanced, item, adaptive_data, benchmark_series): item for item in CORE_UNIVERSE}
+        futures = [executor.submit(analyze_single_stock_advanced, item, adaptive_data,
+                                   benchmark_series, session) for item in CORE_UNIVERSE]
 
         for future in as_completed(futures):
             try:
                 res = future.result()
-                if res:
+                if res and res.get('market_date') == session_date:
                     results.append(res)
             except Exception:
                 pass
-            
+    if len(results) < len(CORE_UNIVERSE) * MIN_COVERAGE:
+        raise RuntimeError(f'{session_date} 종가로 분석할 수 있는 점수제 종목이 '
+                           f'{len(CORE_UNIVERSE)}개 중 {len(results)}개뿐이라 저장하지 않았습니다.')
+
     # 실전 진입 적격 종목만 선별 (최소 점수 68점 & 손익비 1.2 이상 & 쿨다운 미해당)
     qualified_results = [r for r in results if r.get('is_qualified', False)]
-    qualified_results.sort(key=lambda x: x['total_score'], reverse=True)
+    qualified_results.sort(key=lambda x: (-x['total_score'], x['ticker']))
     top_picks = qualified_results[:7]
 
     # 적격 0건은 정상적인 결과일 수 있으므로(시장 국면 또는 패턴 신뢰도 미달),
@@ -847,7 +836,7 @@ def run_full_market_scan(force_refresh: bool = False) -> List[Dict[str, Any]]:
         'near_miss': []
     }
     if not qualified_results:
-        near = sorted(results, key=lambda x: x['total_score'], reverse=True)[:5]
+        near = sorted(results, key=lambda x: (-x['total_score'], x['ticker']))[:5]
         for r in near:
             blockers = []
             if r['total_score'] < 68:
@@ -871,43 +860,39 @@ def run_full_market_scan(force_refresh: bool = False) -> List[Dict[str, Any]]:
             len(results), len(CORE_UNIVERSE), near_desc))
 
     # 실시간 나스닥 거시 시장 레짐 산출 및 추천 메타데이터에 부착
-    market_context = get_market_context_regime()
+    market_context = get_market_context_regime(benchmark_series)
     for p in top_picks:
         p['market_context'] = market_context
     
-    try:
-        def np_encoder(obj):
-            if isinstance(obj, (np.bool_, bool)):
-                return bool(obj)
-            if isinstance(obj, (np.floating, float)):
-                return float(obj)
-            if isinstance(obj, (np.integer, int)):
-                return int(obj)
-            return str(obj)
+    def np_encoder(obj):
+        if isinstance(obj, np.generic):
+            return obj.item()
+        return str(obj)
 
-        with open(RECOMMENDATION_CACHE_FILE, 'w', encoding='utf-8') as f:
+    if top_picks:
+        record_daily_recommendations(top_picks)
+    temporary_path = None
+    try:
+        with NamedTemporaryFile(mode='w', encoding='utf-8', delete=False,
+                                dir=os.path.dirname(RECOMMENDATION_CACHE_FILE)) as f:
+            temporary_path = f.name
             json.dump({
-                'date': today_str,
+                'date': session_date,
+                'market_date': session_date,
                 'updated_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
                 'recommendations': top_picks,
-                'scan_diagnostics': scan_diagnostics
+                'scan_diagnostics': scan_diagnostics,
+                'history_total': len(read_history_file())    # 다음 스캔이 기록이 줄지 않았는지 확인하는 기준
             }, f, ensure_ascii=False, indent=2, default=np_encoder)
-    except Exception as e:
-        print(f"로컬 캐시 저장 실패: {e}")
+        os.replace(temporary_path, RECOMMENDATION_CACHE_FILE)
+        temporary_path = None
+    finally:
+        if temporary_path is not None:
+            os.unlink(temporary_path)
 
     # Supabase 클라우드 캐시 동시 저장
     if is_supabase_enabled():
-        try:
-            db_save_daily_cache(today_str, top_picks)
-        except Exception as e:
-            print(f"Supabase 클라우드 캐시 저장 실패: {e}")
-        
-    # 추천 결과를 성과 추적 데이터베이스에 자동 기록 (학습용)
-    try:
-        from .tracker import record_daily_recommendations
-        record_daily_recommendations(top_picks)
-    except Exception as e:
-        print(f"학습 기록 실패: {e}")
+        db_save_daily_cache(session_date, top_picks)
         
     return top_picks
 

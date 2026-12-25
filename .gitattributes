@@ -7,3 +7,4 @@ recommendation_history.json  merge=keep-remote
 pattern_setups.json          merge=keep-remote
 pattern_history.json         merge=keep-remote
 pattern_placebo.json         merge=keep-remote
+pattern_exit_paper.json      merge=keep-remote

@@ -35,6 +35,16 @@
 .pt-card details > div { padding: var(--space-sm) 0; line-height: 1.8; overflow-wrap: anywhere; }
 .pt-card summary:active, .pt-foot a:active, .pt-ec:active { transform: translateY(1px); }
 .pt-performance { border-top: 1px solid var(--color-rule); padding: var(--space-lg) 0; margin: 0 0 var(--space-sm); }
+.pt-tf { width: 100%; max-width: 40rem; border-collapse: collapse; margin: 0 0 var(--space-md); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.stApp .pt-tf caption { caption-side: top; text-align: left; padding: 0 0 var(--space-xs); color: var(--color-muted); font-size: var(--text-sm); }
+.stApp .pt-tf th, .stApp .pt-tf td { padding: var(--space-xs) 0; border: 0; border-bottom: 1px solid var(--color-rule); text-align: right; color: var(--color-ink-2); font-weight: 400; }
+.stApp .pt-tf tr { border: 0; }
+.stApp .pt-tf thead th { color: var(--color-muted); }
+.stApp .pt-tf thead tr:first-child > * { border-bottom: 0; padding-bottom: 0; }
+.stApp .pt-tf tbody th { text-align: left; color: var(--color-ink); }
+.stApp .pt-tf tbody th span { margin-left: var(--space-xs); color: var(--color-muted); }
+.pt-tf b { color: var(--color-ink); font-weight: 700; }
+.pt-sig b { color: var(--color-ink-2); font-weight: 700; }
 .pt-score { color: var(--color-ink-2); font-size: var(--text-sm); line-height: 1.8; }
 .pt-score b { color: var(--color-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 .pt-score .pt-muted { color: var(--color-muted); }

@@ -6,12 +6,19 @@ pattern_tab.py
 데이터는 매일 스캔이 만든 pattern_setups.json / pattern_history.json 을 읽기만 한다.
 """
 
+import csv
 import json
 import os
+from datetime import date
 from html import escape
 
 import streamlit as st
 
+from quant_core.data_loader import latest_completed_market_session
+from quant_core.exit_paper import HORIZON, PAPER_START, paper_summary
+from quant_core.pattern_scanner import (NDX_CACHE, PAPER_FILE, PLACEBO_FILE, history_summary, load_ndx_changes,
+                                        universe_subset)
+from quant_core.pattern_setup import TIMEFRAMES
 from ui_styles import render_styles
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -34,9 +41,9 @@ def _money(x):
 
 
 def _group_by_ticker(setups):
-    """같은 종목이 주봉·일봉에 모두 있으면 주봉 카드 하나로 합친다."""
+    """같은 종목이 일봉·주봉에 모두 있으면 일봉 카드 하나로 합친다."""
     cards = {}
-    for s in setups:
+    for s in sorted(setups, key=lambda s: s['tf'] != '1d'):
         t = s['ticker']
         if t not in cards:
             cards[t] = dict(s, also=[])
@@ -45,7 +52,21 @@ def _group_by_ticker(setups):
     return list(cards.values())
 
 
-def _card_html(s):
+def _pct(x):
+    return '-' if x is None else f'{x:.1f}%'
+
+
+def _record_text(s, live):
+    """카드에 붙이는 성적 한 줄. 과거 시험 숫자만 보이면 실제보다 좋아 보이므로 실제 추천 성적을 먼저 쓴다."""
+    label = escape(s['tf_label'])
+    past = f'과거 시험 {_pct((s.get("base_rate") or {}).get("hit"))}'
+    if not (live or {}).get('recommendations'):
+        return f'{label} 추천이 1차 목표에 먼저 닿은 비율: 실제 결과는 아직 없음 · {past}'
+    return (f'{label} 추천이 1차 목표에 먼저 닿은 비율: <b>실제 {_pct(live["recommendation_hit_rate"])}</b> '
+            f'(전체 기록 {live["recommendations"]}건) · 같은 날 무작위 종목 {_pct(live["hit_rate"])} · {past}')
+
+
+def _card_html(s, live=None):
     pos = s.get('position', '구간 안')
     pos_cls = {'구간 안': 'in', '구간 위': 'up', '구간 아래': 'dn'}.get(pos, '')
     badges = f'<span class="pt-b">{escape(s["tf_label"])}</span>'
@@ -68,7 +89,8 @@ def _card_html(s):
         f'구간 진입일 {escape(s["entry_date"])} · 현재 되돌림 {s["retrace"]:.2f}<br>'
         f'2차 {_money(s["t2"])} · 3차 {_money(s["t3"])} · 4차 {_money(s["t4"])}<br>'
         + (f'다음 실적 발표 {escape(s["earnings_date"])}<br>' if s.get('earnings_date') else '') +
-        f'과거 같은 조건에서 1차 목표 먼저 도달 {br.get("hit", "-")}% (아무 때나 샀을 때 {br.get("random", "-")}%)'
+        f'과거 시험(S&amp;P 500, 2013~2026년)에서 1차 목표 먼저 도달 {br.get("hit", "-")}% '
+        f'(아무 때나 샀을 때 {br.get("random", "-")}%)'
         f'</div></details>'
     )
     chart = f'https://www.tradingview.com/chart/?symbol=NASDAQ%3A{escape(s["ticker"])}'
@@ -91,6 +113,7 @@ def _card_html(s):
     </dl>
   </div>
   {sig}
+  <div class="pt-sig">{_record_text(s, live)}</div>
   <div class="pt-foot">{detail}<a href="{chart}" target="_blank" rel="noopener noreferrer">차트 보기</a></div>
 </article>"""
 
@@ -119,11 +142,27 @@ def _etf_board_html(board):
             '추천 기록·적중률에는 넣지 않습니다.</div>')
 
 
-# 결과가 난 추천이 이보다 적으면 적중률 오차(약 ±10%p 이상)가 커서 참고만 하라고 알린다
+# 비교할 표본이 이보다 적으면 적중률 차이를 표시하지 않는다.
 RELIABLE_DECIDED = 100
 
 
-def _score_text(summary, who='지금까지 추천', show_diff=True):
+def _timeframe_table_html(by_tf):
+    """일봉·주봉 추천의 실제 성적과 과거 시험 성적을 나란히 놓는다."""
+    rows = ''
+    for tf, cfg in TIMEFRAMES.items():
+        live = (by_tf.get(tf) or {}).get('matched') or {}
+        count = live.get('recommendations', 0)
+        rows += (f'<tr><th scope="row">{cfg["label"]}<span>{count}건</span></th>'
+                 f'<td><b>{_pct(live.get("recommendation_hit_rate"))}</b></td><td>{_pct(live.get("hit_rate"))}</td>'
+                 f'<td>{_pct(cfg["base_rate"]["hit"])}</td><td>{_pct(cfg["base_rate"]["random"])}</td></tr>')
+    return ('<table class="pt-tf"><caption>1차 목표에 손절보다 먼저 닿은 비율 · 전체 추천 기록 기준</caption><thead>'
+            '<tr><td></td><th colspan="2" scope="colgroup">실제 결과</th><th colspan="2" scope="colgroup">과거 시험</th></tr>'
+            '<tr><td></td><th scope="col">추천</th><th scope="col">무작위</th>'
+            '<th scope="col">추천</th><th scope="col">무작위</th></tr>'
+            f'</thead><tbody>{rows}</tbody></table>')
+
+
+def _score_text(summary, who='지금까지 추천'):
     if not summary or not summary.get('total'):
         return '추천 기록을 쌓기 시작했습니다. 결과가 나오면 여기에 적중률이 표시됩니다.'
     decided = summary.get('decided', 0)
@@ -133,12 +172,17 @@ def _score_text(summary, who='지금까지 추천', show_diff=True):
     line = (f'{who} <b>{summary["total"]}건</b> · 결과 난 {decided}건 중 '
             f'<b>1차 목표 먼저 {summary["hit_rate"]}%</b> (적중 {summary["hit"]} · 손절 {summary["stop"]})')
     bm = summary.get('baseline_matched') or {}
-    if bm.get('hit_rate') is not None:
-        line += f'<br>같은 날 무작위 종목 비교군 <b>{bm["hit_rate"]}%</b> ({bm["decided"]}건)'
-        if show_diff:
-            line += f' → 차이 <b>{summary["hit_rate"] - bm["hit_rate"]:+.1f}%p</b>'
     if summary.get('avg_excess') is not None:
         line += f' · 끝난 추천의 QQQ 대비 평균 {summary["avg_excess"]:+.1f}%p'
+    if bm.get('recommendations'):
+        line += (f'<br>비교군 3건까지 결과가 나온 추천 {bm["recommendations"]}건 · '
+                 f'추천 <b>{bm["recommendation_hit_rate"]}%</b> · '
+                 f'같은 날 무작위 종목 <b>{bm["hit_rate"]}%</b> ({bm["decided"]}건)')
+        if bm['recommendations'] >= RELIABLE_DECIDED:
+            diff = bm['recommendation_hit_rate'] - bm['hit_rate']
+            line += f' · 차이 <b>{diff:+.1f}%p</b>'
+    elif 'recommendations' in bm:
+        line += '<br>추천과 비교군 3건의 결과가 모두 나온 기록이 아직 없습니다.'
     return line
 
 
@@ -152,7 +196,7 @@ def _score_line(summary, scope=None):
         return _score_text(summary)
     scope = scope or '현재 대상'
     small = cur.get('decided', 0) < RELIABLE_DECIDED
-    line = _score_text(cur, f'{scope} 종목 추천', show_diff=not small)     # 표본이 적을 땐 차이를 숨겨 착시를 막는다
+    line = _score_text(cur, f'{scope} 종목 추천')
     if cur.get('total') and small:
         line += (f'<br><span class="pt-muted">결과 난 추천이 {cur.get("decided", 0)}건뿐이라 오차가 큽니다. '
                  f'{RELIABLE_DECIDED}건 이상 쌓이기 전에는 참고만 하세요.</span>')
@@ -169,6 +213,65 @@ def _universe_label(data):
     return f'나스닥 시총 ${cap / 1e9:.0f}B 이상 대형주' if cap else '나스닥 상장 종목'
 
 
+# 나스닥100 명단을 이만큼 확인하지 못하면 화면에 경고한다.
+UNIVERSE_STALE_DAYS = 14
+
+
+def _universe_notice(data):
+    """이번 스캔에서 나스닥100 명단을 새로 확인하지 못했으면 (경고 여부, 문구), 확인했으면 None."""
+    if data.get('universe_source') != 'saved':
+        return None
+    checked = data.get('universe_checked')
+    days = (date.fromisoformat(data['date']) - date.fromisoformat(checked)).days if checked else None
+    if days is not None and days < UNIVERSE_STALE_DAYS:
+        return False, f'나스닥100 명단은 {checked}에 마지막으로 확인한 것을 사용했습니다.'
+    since = f'{checked} 이후 {days}일째' if checked else '한동안'
+    return True, (f'나스닥100 명단을 {since} 확인하지 못했습니다. 새로 들어온 종목이 빠지거나, '
+                  '지수에서 나간 종목이 추천될 수 있어요.')
+
+
+def _performance_summary(data, history):
+    stored = data.get('summary') or {}
+    by_tf = stored.get('by_tf') or {}
+    if not history or (by_tf and all('matched' in stats for stats in by_tf.values())):
+        return stored
+    # 이전 형식으로 저장된 요약이면 원래 추천·비교군 기록으로 다시 계산한다.
+    placebo = _load(PLACEBO_FILE) or []
+    summary = history_summary(history, placebo)
+    if data.get('universe_name') == 'ndx100':
+        try:
+            with open(NDX_CACHE, encoding='utf-8') as file:
+                tickers = [row['ticker'] for row in csv.DictReader(file)]
+        except (OSError, KeyError):
+            summary['current'] = stored.get('current')
+        else:
+            summary['current'] = history_summary(*universe_subset(history, placebo, tickers, load_ndx_changes()))
+    return summary
+
+
+def _paper_text(records):
+    """파는 방법 모의 비교. 추천이나 추천 성과에는 쓰지 않는다."""
+    lines = [f'{PAPER_START} 이후 추천을 다음 거래일 시가에 샀다고 가정하고, 현행 방법과 추적 손절을 '
+             f'가짜 돈으로 비교합니다. 매수 후 {HORIZON}거래일이 지나야 채점이 끝나며, '
+             '먼저 판 돈은 QQQ에 둔 것으로 계산합니다.']
+    if not records:
+        return lines[0] + '\n\n아직 기록된 추천이 없습니다.'
+    summary = paper_summary(records)
+    for tf, label in (('1d', '일봉'), ('1w', '주봉 (과거 시험 없음)')):
+        row = summary[tf]
+        if not row['total']:
+            continue
+        lines.append(f'**{label}** 추천 {row["total"]}건 · 매수하지 않음 {row["skipped"]}건')
+        for status, name in (('done', '채점 완료'), ('open', '진행 중 (중간 점수)')):
+            g = row[status]
+            if g['n']:
+                lines.append(f'{name} {g["n"]}건, QQQ 대비 평균: 현행 {g["current"]:+.2f}%p / '
+                             f'추적 손절 {g["trail"]:+.2f}%p')
+    if sum(row['done']['n'] for row in summary.values()) < RELIABLE_DECIDED:
+        lines.append(f'채점 완료가 {RELIABLE_DECIDED}건이 되기 전에는 참고만 하세요.')
+    return '\n\n'.join(lines)
+
+
 def render_pattern_tab():
     render_styles("pattern.css")
     data = _load(SETUPS_FILE)
@@ -183,21 +286,32 @@ def render_pattern_tab():
         f'{_universe_label(data)} {data.get("liquid", 0):,}종목 중</p></div>'
         f'<div class="pt-count"><strong>{len(cards)}종목</strong>매수 구간</div></div>',
         unsafe_allow_html=True)
-    if data.get('stale'):
-        st.warning(f'최신 거래일({data.get("latest_session")}) 시세가 아직 반영되지 않았습니다. '
+    latest = latest_completed_market_session().date().isoformat()
+    if data.get('stale') or data['date'] < latest:
+        st.warning(f'최신 거래일({latest}) 시세가 아직 반영되지 않았습니다. '
                    f'아래 가격과 매수 구간은 {data["date"]} 종가 기준이라 실제와 다를 수 있어요.')
+    scanned = data.get('scanned', data.get('liquid', 0))
+    notice = _universe_notice(data)
+    if notice:
+        (st.warning if notice[0] else st.caption)(notice[1])
+    if scanned < data.get('liquid', 0):
+        st.caption(f'거래일 시세와 분석 이력이 확보된 {scanned:,}종목을 확인했습니다.')
+    hist = _load(HISTORY_FILE) or []
+    summary = _performance_summary(data, hist)
+    by_tf = summary.get('by_tf') or {}
     st.markdown('<h2 class="pt-section-title">매수 구간</h2>', unsafe_allow_html=True)
     if not cards:
-        st.markdown('<div class="pt-empty">오늘은 매수 구간에 들어온 종목이 없습니다.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="pt-empty">확인한 종목 중 매수 구간에 들어온 종목이 없습니다.</div>', unsafe_allow_html=True)
     for s in cards:
-        st.markdown(_card_html(s), unsafe_allow_html=True)
+        st.markdown(_card_html(s, (by_tf.get(s['tf']) or {}).get('matched')), unsafe_allow_html=True)
 
     if data.get('etf'):
         st.markdown(_etf_board_html(data['etf']), unsafe_allow_html=True)
 
-    score = _score_line(data.get("summary"), _universe_label(data))
+    score = _score_line(summary, _universe_label(data))
+    table = _timeframe_table_html(by_tf) if by_tf else ''
     st.markdown('<section class="pt-performance"><h2 class="pt-sec">추천 성과</h2>'
-                f'<div class="pt-score">{score}</div></section>', unsafe_allow_html=True)
+                f'{table}<div class="pt-score">{score}</div></section>', unsafe_allow_html=True)
 
     watch = data.get('watch') or []
     if watch:
@@ -206,10 +320,9 @@ def render_pattern_tab():
                 st.markdown(
                     f'<div class="pt-watch-row"><div><b>{escape(w["ticker"])}</b>'
                     f'<span>{escape(w["tf_label"])}</span></div><div>현재 {_money(w["price"])}</div>'
-                    f'<div>구간 상단 {_money(w["buy_high"])}까지 {-w["distance_pct"]:.1f}%</div></div>',
+                    f'<div>구간 상단 {_money(w["buy_high"])}까지 {(w["buy_high"] / w["price"] - 1) * 100:.1f}%</div></div>',
                     unsafe_allow_html=True)
 
-    hist = _load(HISTORY_FILE) or []
     if hist:
         with st.expander(f'추천 기록 ({len(hist)}건)'):
             import pandas as pd
@@ -225,14 +338,12 @@ def render_pattern_tab():
                     '수익률': None if ret is None else round(ret * 100, 1),
                     'QQQ 대비': None if (ret is None or b is None) else round((ret - b) * 100, 1),
                 })
-            table = pd.DataFrame(rows)
-            try:
-                st.dataframe(table, hide_index=True, width='stretch')           # Streamlit 최신
-            except TypeError:
-                st.dataframe(table, hide_index=True, use_container_width=True)  # 구버전
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width='stretch')
+
+    with st.expander('파는 방법 모의 비교 (가짜 돈)'):
+        st.markdown(_paper_text(_load(PAPER_FILE) or []))
 
     st.markdown(
         '<div class="pt-note">규칙: 저점→고점 스윙 후 0.786~0.886 분할 매수 · 원래 저점(1) 이탈 시 손절 · '
-        '1차 목표는 스윙의 0.5. 과거 통계는 S&P 500 과거 구성종목(2013~2026) 기준이며, 중소형주는 이 기록으로 '
-        '검증 중입니다. 매수 추천이 아니라 검토 후보이니 차트를 직접 확인하세요.</div>',
+        '1차 목표는 스윙의 0.5. 과거 시험은 S&P 500 과거 구성종목(2013~2026년) 기준입니다. 매수 추천이 아니라 검토 후보이니 차트를 직접 확인하세요.</div>',
         unsafe_allow_html=True)

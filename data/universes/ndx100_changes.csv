@@ -1,0 +1,11 @@
+date,action,ticker,name
+2026-12-21,added,ANT,"Anthropic, PBC"
+2026-12-21,added,GM,General Motors Company
+2026-12-21,added,HLT,Hilton Worldwide Holdings Inc.
+2026-12-21,added,KMB,Kimberly-Clark Corporation
+2026-12-21,added,MDLN,Medline Inc.
+2026-12-21,removed,ALNY,"Alnylam Pharmaceuticals, Inc. Common Stock"
+2026-12-21,removed,CRWV,"CoreWeave, Inc. Class A Common Stock"
+2026-12-21,removed,DXCM,"DexCom, Inc. Common Stock"
+2026-12-21,removed,MCHP,Microchip Technology Incorporated Common Stock
+2026-12-21,removed,ODFL,"Old Dominion Freight Line, Inc. Common Stock"

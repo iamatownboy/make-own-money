@@ -24,9 +24,9 @@ def _money(x: float) -> str:
 
 
 def _merge_by_ticker(setups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """같은 종목의 주봉·일봉은 하나로 (주봉 우선)."""
+    """같은 종목의 일봉·주봉은 하나로 (일봉 우선)."""
     out: Dict[str, Dict[str, Any]] = {}
-    for s in sorted(setups, key=lambda x: x['tf'] != '1w'):
+    for s in sorted(setups, key=lambda x: x['tf'] != '1d'):
         if s['ticker'] in out:
             out[s['ticker']]['also'].append(s['tf_label'])
         else:

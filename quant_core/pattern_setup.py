@@ -272,13 +272,18 @@ def evaluate_recommendation(rec: Dict[str, Any], daily: pd.DataFrame,
     """
     rec_date = pd.Timestamp(rec['rec_date'])
     d = daily.loc[daily.index > rec_date]
-    base = daily.loc[daily.index <= rec_date]
+    base = daily.loc[daily.index == rec_date]
     if base.empty:
         return {'result': '데이터 없음'}
-    L, H = float(rec['L']), float(rec['H'])
+    base_close = float(base['Close'].iloc[-1])
+    stored_price = float(rec.get('price') or base_close)
+    # Yahoo can retroactively change adjusted prices after a split or dividend.
+    # Keep the original distances from the recommendation close on today's price scale.
+    price_scale = base_close / stored_price
+    L, H = float(rec['L']) * price_scale, float(rec['H']) * price_scale
     lv = rule_levels(L, H)
     z1, z2 = lv['entry1'], lv['entry2']
-    p0 = min(float(base['Close'].iloc[-1]), z1)
+    p0 = min(base_close, z1)
     if d.empty:
         return {'result': '진행 중', 'days': 0, 'targets_hit': 0}
 
@@ -300,12 +305,15 @@ def evaluate_recommendation(rec: Dict[str, Any], daily: pd.DataFrame,
 
     for t in range(min(len(c), max_days)):
         t_last = t
-        if not e2 and hit == 0 and l[t] <= z2 and o[t] > L:
-            px = min(o[t], z2)
-            units += 0.5 / px; total_units += 0.5 / px; cost += 0.5; e2 = True
         while hit < 4 and o[t] >= tp(hit, B):
             q = total_units * EXIT_FRACS[hit]; sold += q * o[t]; units -= q; hit += 1
             first_event = first_event or ('hit', t)
+        if not e2 and hit == 0 and l[t] <= z2 and o[t] > L:
+            px = min(o[t], z2)
+            units += 0.5 / px
+            total_units += 0.5 / px
+            cost += 0.5
+            e2 = True
         if units > 1e-12 and (o[t] <= L or l[t] <= L):
             px = o[t] if o[t] <= L else L
             sold += units * px; units = 0.0
@@ -331,10 +339,9 @@ def evaluate_recommendation(rec: Dict[str, Any], daily: pd.DataFrame,
     bench_ret = None
     if bench is not None:
         b = bench.dropna()
-        a0 = b.loc[:rec_date]
-        a1 = b.loc[:d.index[t_last]]
-        if len(a0) and len(a1):
-            bench_ret = float(a1.iloc[-1] / a0.iloc[-1] - 1)
+        end_date = d.index[t_last]
+        if rec_date in b.index and end_date in b.index:
+            bench_ret = float(b.loc[end_date] / b.loc[rec_date] - 1)
 
     return {
         'result': result,

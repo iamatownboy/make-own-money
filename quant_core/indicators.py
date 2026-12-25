@@ -313,17 +313,18 @@ def detect_trendline_breakout(df: pd.DataFrame, window: int = 50) -> Dict[str, A
     
     # 돌파 판정: 오늘 종가가 빗각을 상회
     is_breakout = (curr_close >= trendline_curr) and (prev_close <= trendline_prev * 1.02)
-    is_approaching = (curr_close >= trendline_curr * 0.97) and not is_breakout
+    # 돌파 임박: 아직 빗각 아래이고 3% 안쪽. 이미 빗각 위에 있는 종목은 해당하지 않는다.
+    is_approaching = trendline_curr * 0.97 <= curr_close < trendline_curr
     
-    status = "돌파 대기 중"
+    status = "돌파 대기 중" if curr_close < trendline_curr else "이미 하락 빗각 위"
     if is_breakout:
         status = "하락 빗각(대각 추세선) 상향 돌파 성공!"
     elif is_approaching:
         status = "하락 빗각 상단 턱밑 도달 (돌파 임박)"
         
     return {
-        'is_breakout': is_breakout,
-        'is_approaching': is_approaching,
+        'is_breakout': bool(is_breakout),
+        'is_approaching': bool(is_approaching),
         'trendline_value': round(trendline_curr, 2),
         'slope': round(best_slope, 4),
         'status': status

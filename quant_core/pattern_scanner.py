@@ -5,24 +5,27 @@ quant_core/pattern_scanner.py
 흐름
 ----
 1. 대상 종목 정하기 (환경변수 PATTERN_UNIVERSE)
-   - 'ndx100'(기본): 나스닥 공식 API의 나스닥100 구성종목. 지수 개편·중간 교체를 따라가도록 매번 받아오고,
-     실패하면 마지막으로 저장한 목록(ndx100_current.csv)을 쓴다. 전부 대형·고유동성이라 별도 필터는 없다.
+   - 'ndx100'(기본): 나스닥100 구성종목. 지수 개편·중간 교체를 따라가도록 매번 나스닥 공식 API → 위키백과
+     순으로 확인하고, 둘 다 실패하면 마지막으로 저장한 목록(ndx100_current.csv)을 쓴다. 바뀐 종목은
+     ndx100_changes.csv 에 남긴다. 전부 대형·고유동성이라 별도 필터는 없다.
    - 'nasdaq': 나스닥 상장 보통주 전체(ETF·테스트·워런트·우선주·유닛 제외)에서
      주가 $5 이상, 최근 60일 하루 거래대금 중앙값 $30M 이상(1차 거름망) →
      시가총액 MIN_MARKET_CAP(기본 $10B) 이상인 대형주만 남김
-3. 대상 종목의 4년 일봉으로 일봉(스윙 +30%)·주봉(스윙 +50%) 매수 구간 탐지
+3. 대상 종목의 HISTORY_START 이후 일봉으로 일봉(스윙 +30%)·주봉(스윙 +50%) 매수 구간 탐지
 4. 오늘 결과 -> pattern_setups.json
    새 추천 -> pattern_history.json 에 추가 (추천 당시 값은 이후 바꾸지 않는다)
 5. 과거 추천을 추천일 이후 시세로 채점해 pattern_history.json 의 'eval' 에 기록
 """
 
+import csv
 import io
 import os
+import re
 import json
 import time
 import pickle
 import hashlib
-from collections import Counter
+from collections import defaultdict
 import urllib.request
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -30,7 +33,8 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
-from .data_loader import clean_ohlcv, last_session_date
+from .data_loader import clean_ohlcv, last_session_date, latest_completed_market_session
+from .exit_paper import PAPER_START, update_paper
 from .indicators import calculate_all_indicators
 from .pattern_setup import (TIMEFRAMES, find_live_setup, supporting_signals, to_weekly,
                             evaluate_recommendation)
@@ -41,22 +45,35 @@ UNIVERSE_CACHE = os.path.join(ROOT, 'data', 'universes', 'nasdaq_listed.csv')
 SETUPS_FILE = os.path.join(ROOT, 'pattern_setups.json')
 HISTORY_FILE = os.path.join(ROOT, 'pattern_history.json')
 PLACEBO_FILE = os.path.join(ROOT, 'pattern_placebo.json')
+PAPER_FILE = os.path.join(ROOT, 'pattern_exit_paper.json')   # 파는 방법 모의 비교 (exit_paper.py)
 PLACEBO_PER_REC = 3        # 진짜 추천 1건당 무작위 비교군 수
 PLACEBO_VOL_BAND = (0.67, 1.5)
 EARNINGS_WARN_DAYS = 14          # 실적 발표가 이 기간 안이면 카드에 경고   # 비교군은 변동성이 진짜 추천의 0.67~1.5배인 종목 중에서만 뽑는다
 BENCHMARK = 'QQQ'
+# 스윙은 시세의 첫 봉부터 이어서 찾으므로 시작일이 바뀌면 판정도 바뀐다. '최근 4년'처럼 매일 밀리는 창 대신
+# 과거 검증(docs/FIB_STRATEGY_STUDY.md)과 같은 날짜로 고정한다.
+HISTORY_START = '2012-06-01'
 
 # 추천 대상: 'ndx100'(나스닥100 구성종목만, 기본) | 'nasdaq'(나스닥 상장 보통주 전체 + 아래 규모 필터)
 PATTERN_UNIVERSE = os.environ.get('PATTERN_UNIVERSE', 'ndx100').strip().lower()
 NDX_URL = 'https://api.nasdaq.com/api/quote/list-type/nasdaq100'
+# 공식 API 가 막혔을 때 쓰는 위키백과 구성종목 표. 누구나 고칠 수 있어서 이틀 동안 그대로 남아 있던 판만 읽는다.
+NDX_WIKI_URL = ('https://en.wikipedia.org/w/api.php?action=query&prop=revisions&redirects=1'
+                '&titles=List_of_NASDAQ-100_companies&rvprop=content&rvslots=main&rvlimit=1&rvdir=older'
+                '&format=json&formatversion=2&rvstart=')
+NDX_WIKI_SETTLE_HOURS = 48
 NDX_CACHE = os.path.join(ROOT, 'data', 'universes', 'ndx100_current.csv')
+NDX_CHANGES = os.path.join(ROOT, 'data', 'universes', 'ndx100_changes.csv')     # 편입·편출 기록
 NDX_MIN_SYMBOLS = 90                  # 이보다 적게 오면 응답이 깨진 것으로 보고 저장해 둔 목록을 쓴다
+NDX_MAX_SWAPS = 15                    # 연말 정기 개편도 10개 안팎이다. 이보다 많이 바뀐 목록은 믿지 않는다
+NDX_UNDO_DAYS = 14                    # 이 기간 안의 교체를 되돌리는 위키백과 목록은 낡은 것으로 본다
 
 # 지수·섹터 ETF 현황판 (전부 레버리지 없는 1배). 화면에 현황만 보여주고 추천 기록·적중률·비교군에는 넣지 않는다.
 # 주식 규칙(스윙 +30% / 주봉 +50%)이 1배 지수 ETF에서는 거의 뜨지 않고 기준을 낮추면 무작위 진입보다 성적이
 # 낮아서(docs/PATTERN_SCANNER.md, scripts/etf_swing_check.py) '추천'이 아니라 '현황'으로 둔다.
 ETF_WATCHLIST = [('QQQ', '나스닥100'), ('SMH', '반도체'), ('SPY', 'S&P 500'), ('GLD', '금')]
 
+MIN_COVERAGE = 0.9                    # 대상 종목 중 이만큼은 그날 시세가 들어와야 결과를 저장한다
 MIN_PRICE = 5.0
 MIN_DOLLAR_VOLUME = 30_000_000        # 시가총액을 조회할 후보를 줄이는 1차 거름망 ('nasdaq' 모드)
 # 'nasdaq' 모드에서 대형주만 추천. 환경변수 MIN_MARKET_CAP 으로 조절, 0 이하면 시가총액 필터를 끈다.
@@ -110,39 +127,133 @@ def parse_ndx100(raw: str) -> pd.DataFrame:
     return d.reset_index(drop=True)
 
 
-def load_ndx100() -> pd.DataFrame:
-    """나스닥100 구성종목. 조회 실패·응답 이상 시 마지막으로 저장한 목록을 쓴다."""
-    try:
-        req = urllib.request.Request(NDX_URL, headers={'User-Agent': 'Mozilla/5.0',
-                                                       'Accept': 'application/json'})
-        out = parse_ndx100(urllib.request.urlopen(req, timeout=30).read().decode('utf-8', 'ignore'))
-        if len(out) < NDX_MIN_SYMBOLS:
-            raise ValueError(f"구성종목이 {len(out)}개뿐")
+def parse_ndx100_wiki(raw: str) -> pd.DataFrame:
+    """위키백과 API 응답(JSON)의 구성종목 표에서 종목 목록을 뽑는다."""
+    text = json.loads(raw)['query']['pages'][0]['revisions'][0]['slots']['main']['content']
+    rows = []
+    for line in text.split('id="constituents"', 1)[1].split('\n|}', 1)[0].split('\n'):
+        cells = [c.strip() for c in line.lstrip('|').split('||')]
+        if line.startswith('|') and len(cells) > 1 and re.fullmatch(r'[A-Z]{1,5}', cells[0]):
+            name = re.sub(r'\[\[(?:[^\]|]*\|)?([^\]]*)\]\]', r'\1', cells[1])     # [[문서|표시]] -> 표시
+            rows.append({'ticker': cells[0], 'name': re.sub(r'<[^>]*>|\{\{.*?\}\}', '', name).strip()})
+    return pd.DataFrame(rows, columns=['ticker', 'name']).drop_duplicates('ticker').reset_index(drop=True)
+
+
+def _get_text(url: str, user_agent: str) -> str:
+    req = urllib.request.Request(url, headers={'User-Agent': user_agent, 'Accept': 'application/json'})
+    return urllib.request.urlopen(req, timeout=30).read().decode('utf-8', 'ignore')
+
+
+def _fetch_ndx100_wiki() -> pd.DataFrame:
+    settled = pd.Timestamp.now(tz='UTC') - pd.Timedelta(hours=NDX_WIKI_SETTLE_HOURS)
+    return parse_ndx100_wiki(_get_text(NDX_WIKI_URL + settled.strftime('%Y-%m-%dT%H:%M:%SZ'), 'index-list-check/1.0'))
+
+
+def load_ndx_changes() -> List[Dict[str, str]]:
+    """나스닥100 편입(added)·편출(removed) 기록."""
+    if not os.path.exists(NDX_CHANGES):
+        return []
+    with open(NDX_CHANGES, encoding='utf-8') as f:
+        return list(csv.DictReader(f))
+
+
+def ndx_members_on(date: str, tickers, changes: List[Dict[str, str]]) -> set:
+    """date 당시의 구성종목. 지금 목록(tickers)에서 그 뒤에 일어난 교체를 최근 것부터 되돌린다."""
+    members = set(tickers)
+    for c in sorted(changes, key=lambda c: c['date'], reverse=True):
+        if c['date'] <= date:
+            break
+        if c['action'] == 'added':
+            members.discard(c['ticker'])
+        else:
+            members.add(c['ticker'])
+    return members
+
+
+def _check_ndx100(new: pd.DataFrame, stored: Optional[pd.DataFrame]) -> None:
+    """종목 수나 바뀐 폭이 이상하면 ValueError."""
+    if len(new) < NDX_MIN_SYMBOLS:
+        raise ValueError(f"구성종목이 {len(new)}개뿐")
+    if stored is not None:
+        added, removed = set(new.ticker) - set(stored.ticker), set(stored.ticker) - set(new.ticker)
+        if max(len(added), len(removed)) > NDX_MAX_SWAPS:
+            raise ValueError(f"한 번에 {len(added)}개 편입·{len(removed)}개 편출")
+
+
+def _check_ndx100_wiki(new: pd.DataFrame, stored: pd.DataFrame, listed: set, today: str) -> None:
+    """위키백과는 공식 자료가 아니므로 새 종목이 실제 상장 종목인지, 최근 교체를 되돌리지 않는지 더 본다."""
+    changed = set(new.ticker) ^ set(stored.ticker)
+    unknown = (set(new.ticker) - set(stored.ticker)) - listed
+    if unknown:
+        raise ValueError(f"나스닥 상장 목록에 없는 종목 {sorted(unknown)}")
+    since = str((pd.Timestamp(today) - pd.Timedelta(days=NDX_UNDO_DAYS)).date())
+    undone = changed & {c['ticker'] for c in load_ndx_changes() if c['date'] >= since}
+    if undone:
+        raise ValueError(f"최근 교체를 되돌리는 낡은 목록 {sorted(undone)}")
+
+
+def _store_ndx100(new: pd.DataFrame, stored: Optional[pd.DataFrame], today: str) -> pd.DataFrame:
+    """종목이 바뀌었을 때만 목록을 저장하고 편입·편출을 기록한다. 이미 있던 종목의 이름은 그대로 둔다."""
+    if stored is None:
         os.makedirs(os.path.dirname(NDX_CACHE), exist_ok=True)
-        out.to_csv(NDX_CACHE, index=False)
-        return out
+        new.to_csv(NDX_CACHE, index=False)
+        return new
+    before, after = dict(zip(stored.ticker, stored.name)), dict(zip(new.ticker, new.name))
+    if set(before) == set(after):
+        return stored
+    rows = [{'date': today, 'action': 'added', 'ticker': t, 'name': after[t]} for t in sorted(set(after) - set(before))]
+    rows += [{'date': today, 'action': 'removed', 'ticker': t, 'name': before[t]} for t in sorted(set(before) - set(after))]
+    print("  [나스닥100] 구성종목 변경: " + ', '.join(('+' if r['action'] == 'added' else '-') + r['ticker'] for r in rows))
+    out = pd.DataFrame({'ticker': list(after), 'name': [before.get(t, n) for t, n in after.items()]})
+    out.to_csv(NDX_CACHE, index=False)
+    pd.DataFrame(load_ndx_changes() + rows).to_csv(NDX_CHANGES, index=False)
+    return out
+
+
+def load_ndx100(listed=(), today: Optional[str] = None) -> pd.DataFrame:
+    """
+    나스닥100 구성종목. 공식 API -> 위키백과 -> 마지막으로 저장한 목록 순으로 쓴다.
+    listed 는 나스닥 상장 종목(위키백과 검증용), today 는 교체를 기록할 날짜.
+    attrs['universe_source'] 는 'nasdaq' | 'wikipedia' | 'saved', 'saved' 면 이번에 확인하지 못했다는 뜻이다.
+    """
+    today = today or str(datetime.now().date())
+    stored = pd.read_csv(NDX_CACHE) if os.path.exists(NDX_CACHE) else None
+    try:
+        new, source = parse_ndx100(_get_text(NDX_URL, 'Mozilla/5.0')), 'nasdaq'
+        _check_ndx100(new, stored)
     except Exception as exc:
-        if os.path.exists(NDX_CACHE):
-            print(f"  [나스닥100] 목록 조회 실패({exc}) -> 저장된 목록 사용")
-            return pd.read_csv(NDX_CACHE)
-        raise
+        if stored is None:
+            raise
+        print(f"  [나스닥100] 공식 목록 조회 실패({exc}) -> 위키백과 확인")
+        try:
+            new, source = _fetch_ndx100_wiki(), 'wikipedia'
+            _check_ndx100(new, stored)
+            _check_ndx100_wiki(new, stored, set(listed), today)
+        except Exception as wiki_exc:
+            print(f"  [나스닥100] 위키백과 목록도 쓸 수 없음({wiki_exc}) -> 저장된 목록 사용")
+            new, source = stored, 'saved'
+    out = _store_ndx100(new, stored, today)
+    out.attrs['universe_source'] = source
+    return out
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 시세
 # ─────────────────────────────────────────────────────────────────────────────
-def download_daily(tickers: List[str], period: str, batch: int = 150,
+def download_daily(tickers: List[str], period: Optional[str] = None, batch: int = 150,
                    cache_path: Optional[str] = None, verbose: bool = True,
-                   deadline: Optional[float] = None) -> Dict[str, pd.DataFrame]:
+                   deadline: Optional[float] = None, start: Optional[str] = None) -> Dict[str, pd.DataFrame]:
     """
-    yfinance 일봉을 묶음으로 받는다. cache_path 를 주면 중간 결과를 저장해 이어받을 수 있다(개발용).
+    yfinance 일봉을 묶음으로 받는다. 기간은 period('3mo' 등)나 start(시작일) 중 하나로 정한다. cache_path 를 주면 중간 결과를 저장해 이어받을 수 있다(개발용).
     deadline(time.time 기준)을 넘기면 받은 데까지만 돌려준다.
     """
     import yfinance as yf
 
     out: Dict[str, pd.DataFrame] = {}
     if cache_path and os.path.exists(cache_path):
-        out = pickle.load(open(cache_path, 'rb'))
+        with open(cache_path, 'rb') as f:
+            cached = pickle.load(f)
+        out = {t: cached[t] for t in tickers if t in cached and not cached[t].empty}
     todo = [t for t in tickers if t not in out]
     for k in range(0, len(todo), batch):
         if deadline and time.time() > deadline:
@@ -151,14 +262,14 @@ def download_daily(tickers: List[str], period: str, batch: int = 150,
         df = None
         for attempt in range(3):
             try:
-                df = yf.download(chunk, period=period, auto_adjust=True, progress=False,
+                df = yf.download(chunk, period=period, start=start, auto_adjust=True, progress=False,
                                  threads=True, group_by='ticker')
                 break
             except Exception:
                 time.sleep(5 * (attempt + 1))
         for t in chunk:
             try:
-                d = df[t] if len(chunk) > 1 else df
+                d = df[t] if isinstance(df.columns, pd.MultiIndex) else df
                 d = clean_ohlcv(d[['Open', 'High', 'Low', 'Close', 'Volume']])
             except Exception:
                 d = pd.DataFrame()
@@ -209,7 +320,7 @@ def load_market_caps(tickers: List[str], fetch=fetch_market_caps,
     조회에 실패한 종목은 오래된 값이라도 쓴다. 값을 끝내 못 구한 종목은 결과에 없다.
     """
     today = pd.Timestamp(today if today is not None else datetime.now().date())
-    cache = _load_json(MARKET_CAP_CACHE, {})
+    cache = _load_json(MARKET_CAP_CACHE, {}, rebuildable=True)
     caps: Dict[str, float] = {}
     todo: List[str] = []
     for t in tickers:
@@ -257,7 +368,7 @@ def scan_universe(full: Dict[str, pd.DataFrame], names: Dict[str, str]) -> Dict[
         if df is None or len(df) < 260:
             continue
         ind = None
-        for tf in ('1w', '1d'):
+        for tf in ('1d', '1w'):
             d = df if tf == '1d' else to_weekly(df)
             try:
                 res = find_live_setup(d, tf)
@@ -298,9 +409,9 @@ def scan_universe(full: Dict[str, pd.DataFrame], names: Dict[str, str]) -> Dict[
                     'buy_high': round(res['levels']['entry1'], 4),
                     'distance_pct': round(res['distance_to_zone'] * 100, 1),
                 })
-    # 주봉 우선, 같은 시간봉 안에서는 최근에 구간에 들어온 순
-    setups.sort(key=lambda s: (s['tf'] != '1w', -pd.Timestamp(s['entry_date']).value))
-    watch.sort(key=lambda w: (w['tf'] != '1w', w['distance_pct']))
+    # 일봉 먼저(실제 추천 성적이 주봉보다 낫다), 같은 시간봉 안에서는 최근에 구간에 들어온 순
+    setups.sort(key=lambda s: (s['tf'] != '1d', -pd.Timestamp(s['entry_date']).value))
+    watch.sort(key=lambda w: (w['tf'] != '1d', w['distance_pct']))
     return {'setups': setups, 'watch': watch}
 
 
@@ -320,7 +431,7 @@ def etf_board(etf_full: Dict[str, pd.DataFrame]) -> List[Dict[str, Any]]:
                'from_high_pct': round((price / float(d['High'].tail(252).max()) - 1) * 100, 1),
                'status': None}
         found = {}
-        for tf in ('1w', '1d'):
+        for tf in ('1d', '1w'):
             try:
                 res = find_live_setup(d if tf == '1d' else to_weekly(d), tf)
             except Exception:
@@ -381,17 +492,30 @@ def attach_earnings(setups: List[Dict[str, Any]], rec_date: str, fetch=fetch_ear
 # ─────────────────────────────────────────────────────────────────────────────
 # 기록·채점
 # ─────────────────────────────────────────────────────────────────────────────
-def _load_json(path: str, default):
+def _load_json(path: str, default, rebuildable: bool = False):
+    """
+    JSON 파일을 읽는다. 파일이 없으면 default.
+    있는데 읽을 수 없으면 멈춘다. 빈 기록으로 보고 이어 쓰면 쌓아 둔 추천 기록이 통째로 사라지기 때문이다.
+    다음 스캔이 다시 만들 수 있는 파일(rebuildable)만 default 로 대신한다.
+    """
+    if not os.path.exists(path):
+        return default
     try:
         with open(path, 'r', encoding='utf-8') as f:
             return json.load(f)
-    except Exception:
-        return default
+    except ValueError as exc:
+        if rebuildable:
+            return default
+        raise RuntimeError(f'{os.path.basename(path)} 파일이 깨져 있어 멈췄습니다. '
+                           f'깃 기록에서 되돌린 뒤 다시 실행하세요. ({exc})') from exc
 
 
 def _save_json(path: str, obj) -> None:
-    with open(path, 'w', encoding='utf-8') as f:
+    """임시 파일에 다 쓴 뒤 바꿔 넣는다. 쓰다가 끊겨도 원래 파일이 반쪽으로 남지 않는다."""
+    temporary = f'{path}.tmp'
+    with open(temporary, 'w', encoding='utf-8') as f:
         json.dump(obj, f, ensure_ascii=False, indent=1, default=float)
+    os.replace(temporary, path)
 
 
 def append_history(setups: List[Dict[str, Any]], rec_date: str) -> List[str]:
@@ -413,26 +537,39 @@ def append_history(setups: List[Dict[str, Any]], rec_date: str) -> List[str]:
     return added
 
 
+def _evaluate_records(records: List[Dict[str, Any]], full: Dict[str, pd.DataFrame],
+                      bench: Optional[pd.Series], fetch_missing: bool) -> None:
+    pending = [r for r in records if not (r.get('eval') or {}).get('finished')]
+    need = sorted({r['ticker'] for r in pending
+                   if full.get(r['ticker']) is None or full[r['ticker']].empty})
+    extra = download_daily(need, '4y', verbose=False) if need and fetch_missing else {}
+    last_session = bench.index[-1] if bench is not None and not bench.empty else None
+    for record in pending:
+        old = record.get('eval') or {}
+        df = full.get(record['ticker'])
+        if df is None or df.empty:
+            df = extra.get(record['ticker'])
+        if df is None or df.empty:
+            continue
+        if last_session is not None:
+            df = df.loc[:last_session]
+        if old.get('last_date') and (df.empty or df.index[-1] < pd.Timestamp(old['last_date'])):
+            continue
+        try:
+            result = evaluate_recommendation(record, df, bench)
+        except Exception as exc:
+            result = {'result': f'채점 오류: {exc}'}
+        if old.get('last_date') and (not result.get('last_date') or result['days'] < old.get('days', 0)):
+            continue
+        record['eval'] = result
+
+
 def evaluate_history(full: Dict[str, pd.DataFrame], bench: Optional[pd.Series],
                      fetch_missing: bool = True) -> List[Dict[str, Any]]:
     hist = _load_json(HISTORY_FILE, [])
     if not hist:
         return hist
-    need = [h['ticker'] for h in hist
-            if not h.get('eval', {}).get('finished') and h['ticker'] not in full]
-    extra = download_daily(sorted(set(need)), '4y', verbose=False) if (need and fetch_missing) else {}
-    for h in hist:
-        if h.get('eval', {}).get('finished'):
-            continue
-        df = full.get(h['ticker'])
-        if df is None or df.empty:
-            df = extra.get(h['ticker'])
-        if df is None or df.empty:
-            continue
-        try:
-            h['eval'] = evaluate_recommendation(h, df, bench)
-        except Exception as exc:
-            h['eval'] = {'result': f'채점 오류: {exc}'}
+    _evaluate_records(hist, full, bench, fetch_missing)
     _save_json(HISTORY_FILE, hist)
     return hist
 
@@ -457,42 +594,49 @@ def ensure_placebos(hist: List[Dict[str, Any]], full: Dict[str, pd.DataFrame],
     '같은 모양의 가격표'를 붙인다. 가격표는 진짜 추천의 스윙 저점·고점을 그 종목의 추천일 종가에 맞춰
     비율 그대로 옮긴 것(매수 구간·손절·목표까지의 거리 % 가 동일).
 
-    - 추천일 종가를 기준으로 만들기 때문에 나중에 만들어도 추천 당시 정보만 쓴다.
+    - 추천일 시세와 그날 스캔 대상만 사용한다.
     - 무작위 선택은 추천 ID 로 시드를 고정 -> 다시 돌려도 같은 종목. 결과를 보고 고를 수 없다.
-    - 차이 = '패턴 구간에 들어온 종목을 골랐다'는 것의 효과. 같은 날·같은 시장 조건끼리 비교된다.
+    - 같은 날·같은 시장 조건끼리 비교한다.
     - 변동성이 비슷한 종목(PLACEBO_VOL_BAND)에서만 뽑는다. 변동성이 낮은 종목에 같은 % 손절·목표를 붙이면
       어느 쪽에도 잘 닿지 않아 비교가 기울기 때문이다.
     """
     pl = _load_json(PLACEBO_FILE, [])
-    have = Counter(p['rec_id'] for p in pl)
+    have = defaultdict(list)
+    for p in pl:
+        have[p['rec_id']].append(p)
     pool = sorted(set(pool))
     for h in hist:
-        need = PLACEBO_PER_REC - have.get(h['id'], 0)
+        existing = have[h['id']]
+        used = {p['ticker'] for p in existing}
+        need = PLACEBO_PER_REC - len(used)
         if need <= 0:
             continue
         rng = np.random.default_rng(_stable_seed(h['id']))
         rec_date = pd.Timestamp(h['rec_date'])
         own = full.get(h['ticker'])
-        own_vol = _recent_vol(own, rec_date) if own is not None and not own.empty else None
-        cands = [t for t in pool if t != h['ticker']]
+        if own is None or rec_date not in own.index:
+            continue
+        own_vol = _recent_vol(own, rec_date)
+        if own_vol is None:
+            continue
+        cands = [t for t in pool if t != h['ticker'] and t not in used]
         order = rng.permutation(len(cands))
-        k = have.get(h['id'], 0)
+        ids = {p['id'] for p in existing}
+        k = 0
         for j in order:
             if need <= 0:
                 break
             t = cands[j]
             df = full.get(t)
-            if df is None or df.empty:
+            if df is None or rec_date not in df.index:
                 continue
-            base = df.loc[:rec_date]
-            if base.empty or (rec_date - base.index[-1]).days > 5:
+            v = _recent_vol(df, rec_date)
+            if v is None or not (PLACEBO_VOL_BAND[0] * own_vol <= v <= PLACEBO_VOL_BAND[1] * own_vol):
                 continue
-            if own_vol is not None:
-                v = _recent_vol(df, rec_date)
-                if v is None or not (PLACEBO_VOL_BAND[0] * own_vol <= v <= PLACEBO_VOL_BAND[1] * own_vol):
-                    continue
-            p = float(base['Close'].iloc[-1])
+            p = float(df.loc[rec_date, 'Close'])
             f = p / float(h['price'])
+            while f"{h['id']}#p{k}" in ids:
+                k += 1
             pl.append({'id': f"{h['id']}#p{k}", 'rec_id': h['id'], 'ticker': t, 'tf': h['tf'],
                        'rec_date': h['rec_date'], 'price': p,
                        'L': float(h['L']) * f, 'H': float(h['H']) * f})
@@ -505,22 +649,23 @@ def ensure_placebos(hist: List[Dict[str, Any]], full: Dict[str, pd.DataFrame],
 def evaluate_placebos(full: Dict[str, pd.DataFrame], bench: Optional[pd.Series],
                       fetch_missing: bool = True) -> List[Dict[str, Any]]:
     pl = _load_json(PLACEBO_FILE, [])
-    need = [p['ticker'] for p in pl if not p.get('eval', {}).get('finished') and p['ticker'] not in full]
-    extra = download_daily(sorted(set(need)), '4y', verbose=False) if (need and fetch_missing) else {}
-    for p in pl:
-        if p.get('eval', {}).get('finished'):
-            continue
-        df = full.get(p['ticker'])
-        if df is None or df.empty:
-            df = extra.get(p['ticker'])
-        if df is None or df.empty:
-            continue
-        try:
-            p['eval'] = evaluate_recommendation(p, df, bench)
-        except Exception as exc:
-            p['eval'] = {'result': f'채점 오류: {exc}'}
+    _evaluate_records(pl, full, bench, fetch_missing)
     _save_json(PLACEBO_FILE, pl)
     return pl
+
+
+def update_paper_file(hist: List[Dict[str, Any]], full: Dict[str, pd.DataFrame], bench: pd.DataFrame) -> int:
+    """파는 방법 모의 비교 기록을 갱신한다. 파일이 깨져 있으면 덮어쓰지 않고 예외를 낸다."""
+    records = _load_json(PAPER_FILE, [])
+    known = {r['id'] for r in records}
+    active = {r['ticker'] for r in records if (r.get('eval') or {}).get('status') not in ('done', 'skipped')}
+    active |= {h['ticker'] for h in hist if h['rec_date'] >= PAPER_START and h['id'] not in known}
+    missing = sorted(t for t in active if full.get(t) is None or full[t].empty)
+    extra = download_daily(missing, '4y', verbose=False) if missing else {}
+    quotes = {**full, **{t: d.loc[:bench.index[-1]] for t, d in extra.items() if not d.empty}}
+    records = update_paper(records, hist, quotes, bench)
+    _save_json(PAPER_FILE, records)
+    return len(records)
 
 
 def _hit_stats(items: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -531,21 +676,52 @@ def _hit_stats(items: List[Dict[str, Any]]) -> Dict[str, Any]:
             'hit_rate': round(hit / dec * 100, 1) if dec else None}
 
 
+def _one_per_signal(hist: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """일봉과 주봉이 같은 스윙을 가리켜 종목·날짜·손절·목표가 모두 같은 추천은 합칠 때 한 번만 센다 (일봉을 남긴다)."""
+    kept = {}
+    for h in sorted(hist, key=lambda h: h['tf'] != '1d'):
+        same = (h['ticker'], h['rec_date'], round(h['L'], 4), round(h['H'], 4)) if 'L' in h else id(h)
+        kept.setdefault(same, h)
+    chosen = {id(h) for h in kept.values()}
+    return [h for h in hist if id(h) in chosen]
+
+
+def _matched_baseline(hist: List[Dict[str, Any]], controls_by_rec) -> Dict[str, Any]:
+    """추천 1건과 비교군 3건이 모두 1차 목표 또는 손절로 판정된 것끼리 비교한다."""
+    recs, controls = [], []
+    for h in hist:
+        own = list(controls_by_rec.get(h.get('id'), {}).values())
+        if (_hit_stats([h])['decided'] and len(own) == PLACEBO_PER_REC
+                and _hit_stats(own)['decided'] == PLACEBO_PER_REC):
+            recs.append(h)
+            controls.extend(own)
+    return {**_hit_stats(controls), 'recommendations': len(recs),
+            'recommendation_hit_rate': _hit_stats(recs)['hit_rate']}
+
+
 def history_summary(hist: Optional[List[Dict[str, Any]]] = None,
                     placebo: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
     """
     추천 성적 요약. 적중률 = 결과가 난 추천 중 1차 목표에 손절보다 먼저 닿은 비율.
+    합계는 일봉·주봉이 똑같이 낸 추천을 한 번만 세고, by_tf 는 일봉·주봉을 따로 센다.
+    records 는 기록 파일의 전체 건수(다음 스캔이 기록이 줄지 않았는지 확인하는 기준).
     hist 를 직접 넘기면 비교군도 넘긴 것만 쓴다(파일을 읽지 않음).
     """
     from_file = hist is None
-    hist = hist if hist is not None else _load_json(HISTORY_FILE, [])
+    every = hist if hist is not None else _load_json(HISTORY_FILE, [])
+    if placebo is None:
+        placebo = _load_json(PLACEBO_FILE, []) if from_file else []
+    controls_by_rec = defaultdict(dict)
+    for p in placebo:
+        controls_by_rec[p['rec_id']].setdefault(p['ticker'], p)
+    hist = _one_per_signal(every)
     rows = []
     for h in hist:
         e = h.get('eval') or {}
         rows.append({'tf': h['tf'], 'result': e.get('result', '진행 중'), 'ret': e.get('ret'),
                      'bench': e.get('bench_ret'), 'finished': e.get('finished', False)})
     df = pd.DataFrame(rows)
-    out = {'total': len(df)}
+    out = {'total': len(df), 'records': len(every)}
     if df.empty:
         return {**out, 'hit': 0, 'stop': 0, 'open': 0, 'hit_rate': None}
     decided = df[df.result.isin(['적중', '손절'])]
@@ -563,31 +739,29 @@ def history_summary(hist: Optional[List[Dict[str, Any]]] = None,
         if len(fb):
             out['avg_excess'] = round(float((fb.ret - fb.bench).mean() * 100), 2)
         out['finished'] = int(len(fin))
-    by_tf = {}
-    for tf, g in df.groupby('tf'):
-        dg = g[g.result.isin(['적중', '손절'])]
-        by_tf[tf] = {'total': int(len(g)), 'decided': int(len(dg)),
-                     'hit_rate': round(float((dg.result == '적중').mean() * 100), 1) if len(dg) else None}
-    out['by_tf'] = by_tf
+    out['by_tf'] = {}
+    for tf in sorted({h['tf'] for h in every}):
+        group = [h for h in every if h['tf'] == tf]
+        stats = _hit_stats(group)
+        out['by_tf'][tf] = {'total': len(group), 'decided': stats['decided'], 'hit_rate': stats['hit_rate'],
+                            'matched': _matched_baseline(group, controls_by_rec)}
 
     # 무작위 비교군 (같은 날짜들의 위약)
-    if placebo is None:
-        placebo = _load_json(PLACEBO_FILE, []) if from_file else []
     if placebo:
-        b = _hit_stats(placebo)
-        out['baseline'] = {'total': len(placebo), **b}
-        # 공정 비교: 진짜 추천이 결과 난 날짜들에 한정한 비교군 적중률
-        decided_ids = {h.get('id') for h in hist if (h.get('eval') or {}).get('result') in ('적중', '손절')}
-        matched = [p for p in placebo if p['rec_id'] in decided_ids]
-        out['baseline_matched'] = _hit_stats(matched)
+        out['baseline'] = {'total': len(placebo), **_hit_stats(placebo)}
+    out['baseline_matched'] = _matched_baseline(hist, controls_by_rec)
     return out
 
 
 def universe_subset(hist: List[Dict[str, Any]], placebo: List[Dict[str, Any]],
-                    tickers) -> Any:
-    """지금 추천 대상(tickers)에 속한 종목의 추천 기록과, 그 추천에 딸린 비교군만 남긴다."""
-    keep = set(tickers)
-    sub = [h for h in hist if h['ticker'] in keep]
+                    tickers, changes: List[Dict[str, str]] = ()) -> Any:
+    """
+    추천 대상(tickers)에 속한 종목의 추천 기록과, 그 추천에 딸린 비교군만 남긴다.
+    changes(편입·편출 기록)를 주면 추천한 날의 구성종목을 기준으로 고른다. 지금 명단으로만 고르면
+    지수에서 빠진 종목의 옛 추천이 성적에서 함께 사라진다.
+    """
+    members = {d: ndx_members_on(d, tickers, changes) for d in {h['rec_date'] for h in hist}}
+    sub = [h for h in hist if h['ticker'] in members[h['rec_date']]]
     ids = {h['id'] for h in sub}
     return sub, [p for p in placebo if p['rec_id'] in ids]
 
@@ -612,54 +786,86 @@ def _select_wide_nasdaq(uni: pd.DataFrame, cache_dir: Optional[str], verbose: bo
     return {'tickers': tickers, 'mode': mode}
 
 
-def data_staleness(rec_date: str, session_fn=last_session_date) -> Dict[str, Any]:
+def data_staleness(rec_date: str, session_fn=None) -> Dict[str, Any]:
     """스캔 기준일이 야후가 말하는 마지막 거래일보다 앞서 있으면 stale. 거래일을 모르면 stale 아님."""
-    session = session_fn()
+    session = (session_fn or last_session_date)()
     if session is None:
         return {'latest_session': None, 'stale': False}
     return {'latest_session': str(session.date()), 'stale': bool(pd.Timestamp(rec_date) < session)}
 
 
-def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True) -> Dict[str, Any]:
+def notify_pattern_scan_results(result: Dict[str, Any], verbose: bool = True) -> None:
+    new_ids = set(result['new_ids'])
+    if not new_ids:
+        return
+    try:
+        from .notifier import notify_new_setups
+        sent = notify_new_setups(
+            [s for s in result['setups'] if s['id'] in new_ids], result['date'], result['scanned'],
+            universe='나스닥100' if result['universe_name'] == 'ndx100' else '나스닥',
+        )
+        if verbose:
+            print(f"  [알림] 새 추천 {len(new_ids)}건 -> {', '.join(sent) if sent else '설정된 채널 없음'}")
+    except Exception as exc:
+        if verbose:
+            print(f"  [알림] 실패: {type(exc).__name__}")
+
+
+def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True,
+                     expected_session: Optional[pd.Timestamp] = None, notify: bool = True) -> Dict[str, Any]:
     """
     매일 스캔 진입점. cache_dir 를 주면 다운로드를 캐시해 이어받는다(개발·로컬 테스트용).
     """
     t0 = time.time()
+    session = (latest_completed_market_session() if expected_session is None
+               else pd.Timestamp(expected_session).normalize())
+    rec_date = str(session.date())
     uni = load_nasdaq_universe()          # 종목 이름 표시용 + 'nasdaq' 모드의 후보
     names = dict(zip(uni.ticker, uni.name))
     ndx_mode = PATTERN_UNIVERSE != 'nasdaq'
+    universe_source = 'nasdaq'
     if ndx_mode:
-        ndx = load_ndx100()
+        ndx = load_ndx100(listed=uni.ticker, today=rec_date)
         names = {**dict(zip(ndx.ticker, ndx.name)), **names}
         liquid, cap_mode, n_universe = list(ndx.ticker), 'ndx100', len(ndx)
+        universe_source = ndx.attrs.get('universe_source', 'nasdaq')
         if verbose:
-            print(f"  [1/4] 나스닥100 구성종목 {len(liquid)}개 (유동성·시총 필터 없음)")
+            print(f"  [1/4] 나스닥100 구성종목 {len(liquid)}개 (출처 {universe_source}, 유동성·시총 필터 없음)")
     else:
         if verbose:
             print(f"  [1/4] 나스닥 보통주 {len(uni):,}개")
         picked = _select_wide_nasdaq(uni, cache_dir, verbose)
         liquid, cap_mode, n_universe = picked['tickers'], picked['mode'], len(uni)
 
-    c_full = os.path.join(cache_dir, 'nasdaq_4y.pkl') if cache_dir else None
+    c_full = os.path.join(cache_dir, 'nasdaq_daily.pkl') if cache_dir else None
     etf_tickers = [t for t, _ in ETF_WATCHLIST]
     extra = [t for t in etf_tickers + [BENCHMARK] if t not in liquid]       # QQQ 는 벤치마크이자 ETF
-    full = download_daily(liquid + list(dict.fromkeys(extra)), '4y', cache_path=c_full, verbose=verbose)
-    bench_df = full.get(BENCHMARK)
-    bench = bench_df['Close'] if bench_df is not None and not bench_df.empty else None
-    etf_full = {t: full[t] for t in etf_tickers if t in full}
-    for t in etf_tickers + [BENCHMARK]:
-        full.pop(t, None)           # 주식 스캔·채점·비교군 풀에는 ETF 가 섞이지 않게 한다
+    quotes = download_daily(liquid + list(dict.fromkeys(extra)), start=HISTORY_START, cache_path=c_full,
+                            verbose=verbose)
+    bench_df = quotes.get(BENCHMARK)
+    if bench_df is None or bench_df.empty:
+        raise RuntimeError(f'{BENCHMARK} 일봉이 없어 스캔 기준일을 확인할 수 없습니다.')
+    if session not in bench_df.index:
+        raise RuntimeError(f'{BENCHMARK}의 {session.date()} 일봉이 아직 반영되지 않았습니다.')
+    bench_df = bench_df.loc[:session]
+    bench = bench_df['Close']
+    previous = _load_json(SETUPS_FILE, {}, rebuildable=True) or {}
+    if rec_date < previous.get('date', rec_date):
+        raise RuntimeError(f'시세 기준일 {rec_date}이 이전 스캔 기준일 {previous["date"]}보다 오래되었습니다.')
+    full = {t: quotes[t].loc[:session] for t in liquid if t in quotes and t not in etf_tickers + [BENCHMARK]}
+    arrived = sum(session in df.index for df in full.values())
+    if arrived < len(liquid) * MIN_COVERAGE:
+        raise RuntimeError(f'{rec_date} 시세가 대상 {len(liquid)}종목 중 {arrived}종목만 들어와 저장하지 않았습니다.')
+    current = {t: df for t, df in full.items() if session in df.index and len(df) >= 260}
+    if not current:
+        raise RuntimeError(f'{rec_date} 기준으로 분석할 수 있는 종목 시세가 없습니다.')
+    etf_full = {t: quotes[t].loc[:session] for t in etf_tickers if t in quotes and session in quotes[t].index}
     board = etf_board(etf_full)
     if verbose:
         print(f"  [ETF] 현황판 {len(board)}종 (구간 {sum(e['status'] == 'zone' for e in board)}, "
               f"근접 {sum(e['status'] == 'watch' for e in board)})")
 
-    res = scan_universe(full, names)
-    last_dates = [d.index[-1] for d in full.values() if d is not None and len(d)]
-    rec_date = str(max(last_dates).date()) if last_dates else datetime.now().strftime('%Y-%m-%d')
-    fresh = data_staleness(rec_date)
-    if fresh['stale'] and verbose:
-        print(f"  ⚠️ 기준일 {rec_date} < 마지막 거래일 {fresh['latest_session']} - 최신 봉이 반영되지 않은 낡은 시세입니다")
+    res = scan_universe(current, names)
     try:
         attach_earnings(res['setups'], rec_date)
     except Exception as exc:
@@ -671,39 +877,40 @@ def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True) -> D
     new_ids = append_history(res['setups'], rec_date)
     added = len(new_ids)
     hist = evaluate_history(full, bench)
-    ensure_placebos(hist, full, list(full.keys()))
+    ensure_placebos([h for h in hist if h['rec_date'] == rec_date], current, list(current))
     placebo = evaluate_placebos(full, bench)
+    try:
+        n_paper = update_paper_file(hist, full, bench_df)
+        if verbose:
+            print(f"  [모의] 파는 방법 비교 {n_paper}건")
+    except Exception as exc:          # 모의 기록 문제로 본 스캔을 멈추지 않는다
+        print(f"  [모의] 파는 방법 비교 갱신 실패: {exc}")
     summary = history_summary(hist, placebo)
     if ndx_mode:
         # 추천 대상이 소형주 포함 -> 시총 $10B+ -> 나스닥100 으로 바뀌어 옛 기록이 섞여 있다.
-        # 지금 대상 종목만의 성적을 따로 내서 화면에서 먼저 보여준다.
-        summary['current'] = history_summary(*universe_subset(hist, placebo, liquid))
+        # 추천한 날 나스닥100 이던 종목만의 성적을 따로 내서 화면에서 먼저 보여준다.
+        summary['current'] = history_summary(*universe_subset(hist, placebo, liquid, load_ndx_changes()))
     if verbose:
         print(f"  [4/4] 새 추천 기록 {added}개, 누적 {summary['total']}개 채점 완료")
 
-    # 새 추천이 있을 때만 알림 (설정이 없으면 조용히 건너뜀)
-    sent = []
-    try:
-        from .notifier import notify_new_setups
-        new_set = set(new_ids)
-        sent = notify_new_setups([s for s in res['setups'] if s['id'] in new_set], rec_date, len(liquid),
-                                 universe='나스닥100' if ndx_mode else '나스닥')
-    except Exception as exc:
-        if verbose:
-            print(f"  [알림] 실패: {type(exc).__name__}")
-    if verbose and new_ids:
-        print(f"  [알림] 새 추천 {added}건 -> {', '.join(sent) if sent else '설정된 채널 없음'}")
-
     payload = {
         'date': rec_date,
-        **fresh,
+        'latest_session': rec_date, 'stale': False,
         'generated_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
         'universe': int(n_universe), 'universe_name': 'ndx100' if ndx_mode else 'nasdaq',
-        'liquid': int(len(liquid)), 'etf': board,
+        'universe_source': universe_source,
+        # 명단을 마지막으로 확인한 날. 이번에 확인하지 못했으면 지난 기록을 이어 간다.
+        'universe_checked': (rec_date if universe_source != 'saved' else
+                             previous.get('universe_checked') or
+                             max((c['date'] for c in load_ndx_changes()), default=None)),
+        'liquid': int(len(liquid)), 'scanned': len(current), 'etf': board,
         'min_market_cap': MIN_MARKET_CAP if cap_mode == 'market_cap' else None,
         'setups': res['setups'], 'watch': res['watch'][:30],
         'summary': summary,
         'elapsed_sec': round(time.time() - t0, 1),
     }
     _save_json(SETUPS_FILE, payload)
-    return payload
+    result = {**payload, 'new_ids': new_ids}
+    if notify:
+        notify_pattern_scan_results(result, verbose)
+    return result

@@ -19,13 +19,11 @@ CSCO,"Cisco Systems, Inc. Common Stock (DE)"
 REGN,"Regeneron Pharmaceuticals, Inc. Common Stock"
 IDXX,"IDEXX Laboratories, Inc. Common Stock"
 VRTX,Vertex Pharmaceuticals Incorporated Common Stock
-ODFL,"Old Dominion Freight Line, Inc. Common Stock"
 QCOM,QUALCOMM Incorporated Common Stock
 GILD,"Gilead Sciences, Inc. Common Stock"
 SNPS,"Synopsys, Inc. Common Stock"
 SBUX,Starbucks Corporation Common Stock
 INTU,Intuit Inc. Common Stock
-MCHP,Microchip Technology Incorporated Common Stock
 ORLY,"O'Reilly Automotive, Inc. Common Stock"
 COST,Costco Wholesale Corporation Common Stock
 CPRT,"Copart, Inc. (DE) Common Stock"
@@ -58,10 +56,8 @@ AXON,"Axon Enterprise, Inc. Common Stock"
 MDLZ,"Mondelez International, Inc. Class A Common Stock"
 NFLX,"Netflix, Inc. Common Stock"
 STX,Seagate Technology Holdings PLC Ordinary Shares (Ireland)
-ALNY,"Alnylam Pharmaceuticals, Inc. Common Stock"
 GOOGL,Alphabet Inc. Class A Common Stock
 MPWR,"Monolithic Power Systems, Inc. Common Stock"
-DXCM,"DexCom, Inc. Common Stock"
 TMUS,"T-Mobile US, Inc. Common Stock"
 MELI,"MercadoLibre, Inc. Common Stock"
 KDP,Keurig Dr Pepper Inc. Common Stock
@@ -97,6 +93,10 @@ TRI,Thomson Reuters Corporation Common Shares
 FER,Ferrovial N.V. Ordinary Shares
 ALAB,"Astera Labs, Inc. Common Stock"
 SNDK,Sandisk Corporation Common Stock
-CRWV,"CoreWeave, Inc. Class A Common Stock"
 SPCX,Space Exploration Technologies Corp. Class A Common Stock
 HONA,Honeywell Aerospace Inc. Common Stock
+ANT,"Anthropic, PBC"
+GM,General Motors Company
+HLT,Hilton Worldwide Holdings Inc.
+KMB,Kimberly-Clark Corporation
+MDLN,Medline Inc.

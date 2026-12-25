@@ -1,0 +1,47 @@
+name: Tests
+
+# main으로 합치기 전(PR)과 합친 뒤에 자동으로 확인한다.
+# 스캔 로봇의 커밋은 메시지에 [skip ci]가 있어 여기서는 돌지 않는다.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11은 스캔 로봇이 쓰는 버전. 앱 서버의 버전은 Streamlit 설정에만 있어서 요즘 버전도 함께 확인한다
+        python-version: ['3.11', '3.13', '3.14']
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+
+      - name: Compile
+        run: python -m compileall -q app.py pattern_tab.py ui_styles.py run_analysis.py quant_core scripts tests
+
+      - name: Run Tests
+        run: python -m pytest tests -q
