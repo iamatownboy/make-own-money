@@ -23,6 +23,7 @@ from .indicators import (
     detect_candlestick_reversal
 )
 from .prediction import predict_price_scenarios
+from .tracker import CURRENT_STRATEGY_VERSION, matched_adjustments
 
 # 스크리닝 대상 나스닥/미국 핵심 성장주 유니버스 (82개 종합 테크/혁신주)
 CORE_UNIVERSE = [
@@ -668,19 +669,16 @@ def analyze_single_stock_advanced(stock_item: Dict[str, str], adaptive_data: Dic
 
         # --- [4] 성과 피드백 & 실패 페널티 적용 ---
         if adaptive_data:
-            factor_adjustments = adaptive_data.get('factor_adjustments', {})
             cooldown_tickers = adaptive_data.get('cooldown_tickers', {})
             
             # 1) 팩터별 성공/실패율에 따른 가중치 보너스 또는 페널티 적용
             total_adj = 0
-            for tag in tags:
-                if tag in factor_adjustments:
-                    adj = factor_adjustments[tag]
-                    total_adj += adj
-                    if adj < 0:
-                        reasons.append({'category': '성과 피드백 보정', 'text': f"최근 '{tag}' 패턴의 실패율 상승으로 가중치 페널티 감점({adj}점)이 적용되었습니다."})
-                    elif adj > 0:
-                        reasons.append({'category': '성과 피드백 보정', 'text': f"최근 '{tag}' 패턴의 고승률 유지로 가중치 보너스(+{adj}점)가 가산되었습니다."})
+            for tag, adj in matched_adjustments(tags, adaptive_data.get('factor_adjustments', {})).items():
+                total_adj += adj
+                if adj < 0:
+                    reasons.append({'category': '성과 피드백 보정', 'text': f"최근 '{tag}' 패턴의 실패율 상승으로 가중치 페널티 감점({adj}점)이 적용되었습니다."})
+                else:
+                    reasons.append({'category': '성과 피드백 보정', 'text': f"최근 '{tag}' 패턴의 고승률 유지로 가중치 보너스(+{adj}점)가 가산되었습니다."})
             
             tech_score = max(0, tech_score + total_adj)
             
@@ -737,6 +735,7 @@ def analyze_single_stock_advanced(stock_item: Dict[str, str], adaptive_data: Dic
             'pattern_status': pattern_status,
             'status_color': status_color,
             'tags': tags[:4],
+            'all_tags': tags,
             'core_reasons': core_reasons,
             'fibonacci': fib,
             'trendline': trendline,
@@ -750,7 +749,7 @@ def analyze_single_stock_advanced(stock_item: Dict[str, str], adaptive_data: Dic
             'stop_loss_pct': stop_loss_pct,
             'risk_reward_ratio': risk_reward_ratio,
             'is_qualified': is_qualified,
-            'strategy_version': 'v1.0.0',
+            'strategy_version': CURRENT_STRATEGY_VERSION,
             'rules': {'min_score': 68, 'min_rr': 1.20, 'holding_days': 20},
             'fee_slippage_pct': 0.25,
             'atr': pred.get('atr', round(curr_price * 0.03, 2)),

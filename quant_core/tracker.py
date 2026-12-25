@@ -19,7 +19,8 @@ from .data_loader import clean_ohlcv
 HISTORY_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'recommendation_history.json')
 
 
-CURRENT_STRATEGY_VERSION = "v1.0.0"
+# v1.1.0: '빗각돌파임박'을 추세선 바로 아래(3% 이내)에서만 인정. v1.0.0은 이미 한참 위에 있는 종목에도 8점을 줬다.
+CURRENT_STRATEGY_VERSION = "v1.1.0"
 CURRENT_STRATEGY_RULES = {
     "min_score": 68,
     "min_rr": 1.20,
@@ -27,6 +28,10 @@ CURRENT_STRATEGY_RULES = {
     "risk_model": "dynamic_volume_profile",
     "fee_slippage_pct": 0.25
 }
+
+# 추천일 시세가 적어 둔 추천가와 이보다 크게 다르면 분할 정보가 빠진 것으로 보고 손절·적중을 확정하지 않는다
+MAX_REC_PRICE_GAP = 0.2
+
 
 def get_iso_timestamp() -> str:
     """현재 시점의 ISO 8601 타임스탬프 (KST 기준) 반환"""
@@ -72,6 +77,15 @@ def normalize_factor_tag(tag: str) -> str:
             return "백테스트_승률55미만"
             
     return tag
+
+
+def matched_adjustments(tags: List[str], factor_adjustments: Dict[str, int]) -> Dict[str, int]:
+    """
+    종목의 태그에 걸리는 보정 점수(0점 제외)를 돌려줍니다.
+    보정표는 묶음 이름(예: 백테스트_승률70이상)으로 쌓이므로 같은 이름으로 바꿔 찾고, 같은 묶음은 한 번만 적용합니다.
+    """
+    names = dict.fromkeys(normalize_factor_tag(tag) for tag in tags)
+    return {name: factor_adjustments[name] for name in names if factor_adjustments.get(name)}
 
 
 def read_history_file() -> List[Dict[str, Any]]:
@@ -188,7 +202,7 @@ def record_daily_recommendations(recs: List[Dict[str, Any]]):
                 'stop_loss': r.get('stop_loss', r['current_price'] * 0.94),
                 'expected_upside': r.get('upside_pct', 15.0),
                 'ai_score': r.get('total_score', 80),
-                'tags': r.get('tags', []),
+                'tags': r.get('all_tags') or r.get('tags', []),     # 화면용 4개가 아니라 전부 남겨야 팩터 통계가 쌓인다
                 'pattern_status': r.get('pattern_status', '진입 적기'),
                 'rules': r.get('rules', CURRENT_STRATEGY_RULES.copy()),
                 'market_context': r.get('market_context', {'regime': '정상장세'}),
@@ -357,16 +371,18 @@ def evaluate_and_learn_from_history(
     *,
     refresh_prices: bool = True,
     through_date: date | str | None = None,
+    history: List[Dict[str, Any]] | None = None,
 ) -> Dict[str, Any]:
     """
     과거에 추천했던 모든 종목들의 실제 주가를 야후 파이낸스로 재조회하여:
     1. 실제 목표가 도달/손절선 이탈 여부 실시간 판정
-    2. 전략 버전(strategy_version)별 독립 성과 집계 (v1.0.0, legacy 분리)
+    2. 전략 버전(strategy_version)별 독립 성과 집계 (v1.1.0, v1.0.0, legacy 분리)
     3. 팩터별 실시간 승률(태그 중복 제거) 및 기대값/Profit Factor 산출
 
-    화면에서는 refresh_prices=False로 저장된 결과만 집계합니다.
+    화면에서는 refresh_prices=False로 저장된 결과만 집계합니다. 이미 읽은 기록이 있으면 history로 넘깁니다.
     """
-    history = load_history()
+    if history is None:
+        history = load_history()
     if not history:
         return {
             'strategy_version': strategy_version,
@@ -376,6 +392,9 @@ def evaluate_and_learn_from_history(
             'completed_count': 0,
             'ongoing_count': 0,
             'completed_signal_dates': 0,
+            'completed_tickers': 0,
+            'top_ticker': None,
+            'avg_return_net_without_top': None,
             'realized_return_samples': 0,
             'wins': 0,
             'losses': 0,
@@ -405,10 +424,33 @@ def evaluate_and_learn_from_history(
 
     if refresh_prices:
         updated_items = _refresh_open_recommendations(history, through_date)
-        if updated_items:
+        # QQQ 수익률은 JSON 기록에만 남긴다 (Supabase 표에는 그 칸이 없다)
+        if _fill_benchmark_returns(history) or updated_items:
             save_history(history, updated_items=updated_items)
 
-    return _summarize_history(history, strategy_version, include_benchmark=refresh_prices)
+    return _summarize_history(history, strategy_version)
+
+
+def _fill_benchmark_returns(history: List[Dict[str, Any]]) -> int:
+    """완료된 추천마다 같은 기간 QQQ 수익률(%)을 기록에 남기고 새로 채운 건수를 돌려줍니다. 화면은 이 값을 읽기만 합니다."""
+    missing = [it for it in history if it.get('is_completed') and it.get('date') and it.get('exit_date')
+               and it.get('benchmark_return_pct') is None]
+    if not missing:
+        return 0
+    from .screener import benchmark_return_between, get_benchmark_series
+    series = get_benchmark_series(period='2y')
+    if series is None or series.empty:
+        return 0
+    filled = 0
+    for it in missing:
+        # 청산일 종가가 아직 없으면 전날 값으로 굳어 버리므로 다음 스캔까지 비워 둔다
+        if pd.Timestamp(it['exit_date']) > series.index[-1]:
+            continue
+        benchmark_return = benchmark_return_between(series, it['date'], it['exit_date'])
+        if benchmark_return is not None:
+            it['benchmark_return_pct'] = round(benchmark_return, 2)
+            filled += 1
+    return filled
 
 
 def _refresh_open_recommendations(
@@ -435,15 +477,19 @@ def _refresh_open_recommendations(
     for ticker, rec_date in earliest_dates.items():
         try:
             start = rec_date - timedelta(days=7)
-            df = clean_ohlcv(yf.Ticker(ticker).history(start=start.isoformat(), interval='1d'))
+            # 배당 보정(auto_adjust)을 끈다. 켜면 배당락 뒤 지난 가격이 낮아져 적어 둔 손절가에 닿은 것처럼 보인다.
+            raw = yf.Ticker(ticker).history(start=start.isoformat(), interval='1d', auto_adjust=False)
+            df = clean_ohlcv(raw)
             if df is not None and not df.empty and {'Open', 'High', 'Low', 'Close'} <= set(df.columns):
-                stock_dfs[ticker] = df.loc[df.index.date <= cutoff] if cutoff is not None else df
+                splits = raw['Stock Splits'] if 'Stock Splits' in raw.columns else pd.Series(dtype=float)
+                stock_dfs[ticker] = (df.loc[df.index.date <= cutoff] if cutoff is not None else df,
+                                     splits[splits > 0])
         except Exception:
             pass
 
     updated_items = []
     for item, rec_date in pending:
-        df = stock_dfs.get(item['ticker'])
+        df, splits = stock_dfs.get(item['ticker'], (None, None))
         if df is None or df.empty or df.index[0].date() > rec_date:
             continue
 
@@ -455,6 +501,17 @@ def _refresh_open_recommendations(
         except (TypeError, ValueError):
             continue
         if not np.isfinite(rec_p) or rec_p <= 0 or not np.isfinite(fee):
+            continue
+
+        # 야후는 분할 뒤 지난 가격까지 새 단위로 바꾼다. 적어 둔 추천가·목표가·손절가와 같은 단위로 되돌린다.
+        split_factor = 1.0
+        if not splits.empty:
+            split_factor = float(splits[pd.DatetimeIndex(splits.index).date > rec_date].prod())
+        df = df[['Open', 'High', 'Low', 'Close']] * split_factor
+        rec_day_close = df.loc[df.index.date == rec_date, 'Close']
+        if not rec_day_close.empty and abs(float(rec_day_close.iloc[-1]) / rec_p - 1) > MAX_REC_PRICE_GAP:
+            print(f"[채점 보류] {item['ticker']} {rec_date}: 추천가 ${rec_p:.2f}와 시세 "
+                  f"${float(rec_day_close.iloc[-1]):.2f}의 차이가 커서 판정하지 않았습니다.")
             continue
 
         previous = item.copy()
@@ -531,9 +588,7 @@ def _refresh_open_recommendations(
     return updated_items
 
 
-def _summarize_history(
-    history: List[Dict[str, Any]], strategy_version: str, *, include_benchmark: bool
-) -> Dict[str, Any]:
+def _summarize_history(history: List[Dict[str, Any]], strategy_version: str) -> Dict[str, Any]:
     available_versions = sorted(list({item.get('strategy_version', 'legacy') for item in history}))
     if CURRENT_STRATEGY_VERSION not in available_versions:
         available_versions.insert(0, CURRENT_STRATEGY_VERSION)
@@ -553,6 +608,7 @@ def _summarize_history(
 
     total_pnls = []
     total_net_pnls = []
+    net_by_ticker = {}
     for it in completed_items:
         try:
             pnl = float(it.get('realized_pnl_pct'))
@@ -562,44 +618,31 @@ def _summarize_history(
         if np.isfinite(pnl) and np.isfinite(fee):
             total_pnls.append(pnl)
             total_net_pnls.append(pnl - fee)
+            net_by_ticker.setdefault(it['ticker'], []).append(pnl - fee)
 
     win_rate = (wins / completed_samples * 100) if completed_samples > 0 else 0.0
     avg_return = float(np.mean(total_pnls)) if total_pnls else 0.0
     avg_return_net = float(np.mean(total_net_pnls)) if total_net_pnls else 0.0
 
+    # 한 종목이 평균을 끌어올렸는지 볼 수 있게, 가장 많이 번 종목을 뺀 평균을 함께 낸다
+    top_ticker = max(net_by_ticker, key=lambda t: sum(net_by_ticker[t])) if len(net_by_ticker) > 1 else None
+    others = [pnl for t, pnls in net_by_ticker.items() if t != top_ticker for pnl in pnls]
+    avg_return_net_without_top = round(float(np.mean(others)), 1) if top_ticker else None
+
     # ── 벤치마크(QQQ) 대비 초과수익 집계 ────────────────────────────────
     # 상승장 유니버스에서는 절대 승률 대부분이 시장 베타다.
     # '같은 기간 그냥 지수를 샀을 때보다 나았는가'를 별도 지표로 산출한다.
-    benchmark_series = None
-    if include_benchmark and completed_items:
-        try:
-            from .screener import get_benchmark_series, benchmark_return_between, wilson_lower_bound
-            candidate = get_benchmark_series(period='2y')
-            if candidate is not None and len(candidate) >= 50:
-                benchmark_series = candidate
-        except Exception:
-            benchmark_series = None
-
     excess_list = []
     bench_list = []
-    if benchmark_series is not None:
-        for it in completed_items:
-            pnl = it.get('realized_pnl_pct')
-            entry_d = it.get('date')
-            exit_d = it.get('exit_date')
-            if pnl is None or not entry_d or not exit_d:
-                continue
-            b_ret = benchmark_return_between(benchmark_series, entry_d, exit_d)
-            if b_ret is None:
-                continue
-            fee = float(it.get('fee_slippage_pct', 0.25))
-            excess = (pnl - fee) - b_ret
-            it['benchmark_return_pct'] = round(b_ret, 2)
-            it['excess_return_pct'] = round(excess, 2)
-            bench_list.append(b_ret)
-            excess_list.append(excess)
+    for it in completed_items:
+        pnl, b_ret = it.get('realized_pnl_pct'), it.get('benchmark_return_pct')
+        if pnl is None or b_ret is None:
+            continue
+        excess_list.append(pnl - float(it.get('fee_slippage_pct', 0.25)) - b_ret)
+        bench_list.append(b_ret)
 
     if excess_list:
+        from .screener import wilson_lower_bound
         alpha_wins = sum(1 for e in excess_list if e > 0)
         alpha_win_rate = round((alpha_wins / len(excess_list)) * 100, 1)
         alpha_win_rate_lb = round(wilson_lower_bound(alpha_wins, len(excess_list)), 1)
@@ -696,6 +739,9 @@ def _summarize_history(
         'completed_count': completed_samples,
         'ongoing_count': ongoing_count,
         'completed_signal_dates': completed_signal_dates,
+        'completed_tickers': len({it['ticker'] for it in completed_items}),
+        'top_ticker': top_ticker,
+        'avg_return_net_without_top': avg_return_net_without_top,
         'realized_return_samples': len(total_net_pnls),
         'wins': wins,
         'losses': losses,

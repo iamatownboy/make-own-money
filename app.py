@@ -23,6 +23,7 @@ from quant_core.indicators import calculate_all_indicators
 from quant_core.prediction import evaluate_technical_health, predict_price_scenarios
 from quant_core.screener import load_score_snapshot, run_full_market_scan
 from quant_core.db import get_supabase_diagnostics
+from quant_core.tracker import CURRENT_STRATEGY_VERSION, evaluate_and_learn_from_history, load_history
 from pattern_tab import render_pattern_tab
 from ui_styles import render_styles
 
@@ -174,27 +175,44 @@ if 'port_selected_ticker' not in st.session_state:
     st.session_state.port_selected_ticker = 'RKLX'
 
 
+STRATEGY_RULES_TEXT = {
+    "v1.1.0": "최소 점수 68점 / 최소 손익비 1.20:1 / 20거래일 만료 (왕복비용 0.25% 차감). "
+              "'돌파 임박' 점수는 하락 추세선 바로 아래(3% 이내)일 때만 줍니다.",
+    "v1.0.0": "하락 추세선을 이미 한참 넘은 종목에도 '돌파 임박' 점수를 주던 이전 규칙입니다. 나머지 기준은 v1.1.0과 같습니다.",
+    "legacy": "전략 버전을 나누기 전의 초기 추천입니다.",
+    "all": "모든 버전의 추천을 합친 통계입니다.",
+}
+
+
+def strategy_version_label(version: str) -> str:
+    if version == CURRENT_STRATEGY_VERSION:
+        return f"{version} (지금 규칙)"
+    return {"all": "전체 통합", "legacy": "legacy (초기 추천)"}.get(version, f"{version} (이전 규칙)")
+
+
 def render_quant_performance_tracker(key_suffix: str = ""):
     """통계 기반 성과 추적 및 버전별 가중치 보정 로그 UI 렌더러."""
     try:
-        from quant_core.tracker import evaluate_and_learn_from_history
+        history = load_history()
+        finished = {h['strategy_version'] for h in history if h.get('is_completed')}
+        older = sorted({h['strategy_version'] for h in history} - {CURRENT_STRATEGY_VERSION, 'legacy'}, reverse=True)
+        versions = [CURRENT_STRATEGY_VERSION, *older, 'legacy', 'all']
+        # 규칙을 막 바꾼 직후에는 결과가 없으므로, 결과가 있는 가장 최근 버전을 먼저 보여 준다
+        first_shown = next((v for v in versions[:-1] if v in finished), CURRENT_STRATEGY_VERSION)
 
         col_title, col_ver = st.columns([2, 1])
         with col_title:
             st.markdown('<h3 class="qs-section">전략 버전별 실현 성과 & 통계 신뢰도</h3>', unsafe_allow_html=True)
         with col_ver:
-            version_map = {
-                "v1.0.0 (동결 전략)": "v1.0.0",
-                "전체 통합 (All)": "all",
-                "legacy (구버전)": "legacy"
-            }
-            selected_label = st.selectbox(
-                "전략 버전 선택", options=list(version_map.keys()), index=0,
-                key=f"sb_strat_ver_{key_suffix}"
+            target_version = st.selectbox(
+                "전략 버전 선택", options=versions, index=versions.index(first_shown),
+                format_func=strategy_version_label, key=f"sb_strat_ver_{key_suffix}"
             )
-            target_version = version_map[selected_label]
+        if CURRENT_STRATEGY_VERSION not in finished and target_version != CURRENT_STRATEGY_VERSION:
+            st.markdown(f'<p class="qs-caption">지금 규칙({CURRENT_STRATEGY_VERSION})으로 결과가 나온 추천이 아직 없어 '
+                        '이전 추천의 성적을 보여 줍니다.</p>', unsafe_allow_html=True)
 
-        track_res = evaluate_and_learn_from_history(strategy_version=target_version, refresh_prices=False)
+        track_res = evaluate_and_learn_from_history(strategy_version=target_version, refresh_prices=False, history=history)
         adaptive = track_res.get('adaptive_weights', {})
         comp_cnt = track_res.get('completed_count', 0)
         ong_cnt = track_res.get('ongoing_count', 0)
@@ -205,33 +223,39 @@ def render_quant_performance_tracker(key_suffix: str = ""):
         pf_display = track_res.get('profit_factor_display', str(track_res.get('profit_factor', 0.0)))
         win_r = track_res.get('win_rate', 0.0)
         gross_ret = track_res.get('avg_return', 0.0)
-        rule_desc = {
-            "v1.0.0": "<b>동결 전략 규칙 (v1.0.0)</b>: 최소 점수 68점 / 최소 손익비 1.20:1 / 20거래일 만료 / 동적 매물대 손익비 (왕복비용 0.25% 차감)",
-            "legacy": "<b>구버전 이력 (legacy)</b>: 전략 버전 분리 이전의 초기 추천 데이터 (동결 규칙 미적용)",
-            "all": "<b>전체 통합 통계</b>: 과거 구버전(legacy) 및 신규 동결 버전(v1.0.0) 누적 전체 표본"
-        }.get(target_version, "")
+        rule_desc = STRATEGY_RULES_TEXT.get(target_version, "")
         st.markdown(f"""
         <div class="qs-trust">
-          <p><b>{escape(track_res.get('sample_tier', '실험 단계'))}</b> · 완료 {comp_cnt}건, 추천일 {signal_days}일</p>
+          <p><b>{escape(track_res.get('sample_tier', '실험 단계'))}</b> · 완료 {comp_cnt}건, 종목 {track_res['completed_tickers']}개, 추천일 {signal_days}일</p>
           <p class="qs-caption">{escape(track_res.get('sample_tier_desc', ''))}</p>
-          <p class="qs-caption">{rule_desc}</p>
+          <p class="qs-caption">{escape(rule_desc)}</p>
         </div>
         """, unsafe_allow_html=True)
         if comp_cnt > 0:
             ev_color = "qs-positive" if ev_val >= 0 else "qs-negative"
-            gross_color = "qs-positive" if gross_ret >= 0 else "qs-negative"
             ev_display = f"{ev_val:+}%" if return_samples else "집계 전"
             gross_display = f"{gross_ret:+}%" if return_samples else "집계 전"
             pf_display = pf_display if return_samples else "집계 전"
+            excess = track_res.get('avg_excess_return')
+            if excess is None:
+                excess_color, excess_display, excess_note = "", "집계 전", "다음 장 마감 스캔부터 표시"
+            else:
+                excess_color = "qs-positive" if excess >= 0 else "qs-negative"
+                excess_display = f"{excess:+.2f}%p"
+                excess_note = f"같은 기간 QQQ 평균 {track_res['avg_benchmark_return']:+.2f}% · {track_res['benchmark_samples']}건"
+            without_top = ""
+            if track_res['top_ticker']:
+                without_top = (f"<br>가장 많이 번 종목({escape(track_res['top_ticker'])})을 빼면 거래당 평균 순수익률은 "
+                               f"{track_res['avg_return_net_without_top']:+}%입니다.")
             st.markdown(f"""
             <dl class="qs-performance-grid">
               <div><dt>거래당 평균 순수익률</dt><dd class="{ev_color}">{ev_display}</dd><small>기록별 거래 비용 차감 · {return_samples}건</small></div>
-              <div><dt>Profit Factor</dt><dd class="qs-warning">{pf_display}</dd><small>비용 차감 전 총이익 ÷ 총손실</small></div>
-              <div><dt>완료 건 중 성공률</dt><dd class="qs-positive">{win_r}%</dd><small>목표 도달 또는 추천가 이상으로 만료</small></div>
-              <div><dt>거래당 평균 수익률</dt><dd class="{gross_color}">{gross_display}</dd><small>거래 비용 차감 전</small></div>
+              <div><dt>QQQ를 샀을 때와의 차이</dt><dd class="{excess_color}">{excess_display}</dd><small>{excess_note}</small></div>
+              <div><dt>완료 건 중 성공률</dt><dd>{win_r}%</dd><small>목표 도달 또는 추천가 이상으로 만료</small></div>
+              <div><dt>Profit Factor</dt><dd>{pf_display}</dd><small>비용 차감 전 총이익 ÷ 총손실</small></div>
             </dl>
             <p class="qs-caption">[{target_version}] 누적 추천: 총 {tot_cnt}개 (완료 {comp_cnt}건 / 진행 중 {ong_cnt}건)<br>
-            평균 이익 +{track_res.get('avg_win', 0.0)}% vs 평균 손실 {track_res.get('avg_loss', 0.0)}%</p>
+            거래 비용 차감 전 평균 {gross_display} · 평균 이익 +{track_res.get('avg_win', 0.0)}% vs 평균 손실 {track_res.get('avg_loss', 0.0)}%{without_top}</p>
             """, unsafe_allow_html=True)
         elif ong_cnt:
             st.markdown(f'<p class="qs-copy">추천 {ong_cnt}건을 추적 중입니다. 완료된 기록부터 성과에 반영합니다.</p>', unsafe_allow_html=True)
@@ -261,7 +285,7 @@ def render_quant_performance_tracker(key_suffix: str = ""):
                 """, unsafe_allow_html=True)
         st.markdown('<p class="qs-caption">장 마감 후 실행한 추적 작업의 저장 결과입니다.</p>', unsafe_allow_html=True)
     except Exception as e:
-        st.caption(f"성과 추적 데이터 분석 중: {e}")
+        st.error(f"성과 기록을 불러오지 못했습니다. {e}")
 
 
 # ==============================================================================
@@ -304,7 +328,7 @@ with tab_rec:
             else:
                 fail_hint = "로컬 모드"
             db_badge = f'<span class="qs-badge" title="{escape(str(diag.get("last_error", "")))}">로컬 스토리지 모드 ({fail_hint})</span>'
-        version_badge = '<span class="qs-badge">Strategy v1.0.0</span>'
+        version_badge = f'<span class="qs-badge">Strategy {CURRENT_STRATEGY_VERSION}</span>'
         st.markdown(f'<div class="qs-meta">{version_badge}{db_badge}</div>', unsafe_allow_html=True)
     with top_col2:
         top_btn1, top_btn2 = st.columns([1.7, 1])

@@ -424,7 +424,7 @@ def test_cooldown_and_adaptive_weights(monkeypatch, tmp_path):
     assert weights['factor_adjustments']['대표본태그'] == 5
 
 
-# 10. 전략 버전 (v1.0.0) 및 룰셋 메타데이터 기록 검증
+# 10. 전략 버전 (v1.1.0) 및 룰셋 메타데이터 기록 검증
 def test_strategy_version_and_metadata(monkeypatch, tmp_path):
     test_hist_file = str(tmp_path / "test_history.json")
     monkeypatch.setattr("quant_core.tracker.HISTORY_FILE", test_hist_file)
@@ -432,7 +432,7 @@ def test_strategy_version_and_metadata(monkeypatch, tmp_path):
 
     from quant_core.tracker import CURRENT_STRATEGY_VERSION, CURRENT_STRATEGY_RULES
 
-    assert CURRENT_STRATEGY_VERSION == "v1.0.0"
+    assert CURRENT_STRATEGY_VERSION == "v1.1.0"
     assert CURRENT_STRATEGY_RULES['min_score'] == 68
     assert CURRENT_STRATEGY_RULES['min_rr'] == 1.20
     assert CURRENT_STRATEGY_RULES['holding_days'] == 20
@@ -449,7 +449,7 @@ def test_strategy_version_and_metadata(monkeypatch, tmp_path):
     history = record_daily_recommendations([item])
     assert len(history) == 1
     rec = history[0]
-    assert rec['strategy_version'] == "v1.0.0"
+    assert rec['strategy_version'] == "v1.1.0"
     assert 'rules' in rec
     assert rec['rules']['min_score'] == 68
     assert rec['fee_slippage_pct'] == 0.25
@@ -507,7 +507,7 @@ def test_expectancy_and_profit_factor_calculation(monkeypatch, tmp_path):
     monkeypatch.setattr("yfinance.Ticker", MockTicker)
     
     # 완료 표본 평가 (네트워크 호출 없이 순수 수학 계산 검증)
-    res = evaluate_and_learn_from_history()
+    res = evaluate_and_learn_from_history('v1.0.0')
     
     assert res['completed_count'] == 10
     assert res['wins'] == 7

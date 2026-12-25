@@ -102,7 +102,7 @@ def run_score_part(session):
     # 1. 기존 추천 종목 성과 추적 및 학습 모델 업데이트
     print("\n📊 1단계: 과거 추천 종목 실전 성과 추적 및 팩터 학습 중...")
     eval_result = evaluate_and_learn_from_history(through_date=session)
-    print(f"  • 누적 표본수: {eval_result['total_recs']}개 (완료: {eval_result['completed_count']}개, 추적중: {eval_result['ongoing_count']}개)")
+    print(f"  • {eval_result['strategy_version']} 누적 표본수: {eval_result['total_recs']}개 (완료: {eval_result['completed_count']}개, 추적중: {eval_result['ongoing_count']}개)")
     print(f"  • 현재 공식 승률: {eval_result['win_rate']}% · 평균 수익률: {eval_result['avg_return']:+}%")
 
     adaptive = eval_result.get('adaptive_weights', {})
