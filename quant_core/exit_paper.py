@@ -25,9 +25,9 @@ def wilder_atr(h, l, c, span: int = 14) -> np.ndarray:
     return pd.Series(tr).ewm(alpha=1 / span, adjust=False).mean().values
 
 
-def exit_fills(method, o, h, l, c, atr, s, L, H, low0):
+def exit_fills(method, o, h, l, c, atr, s, L, H, low0, horizon=HORIZON):
     """s 봉 시가에 1주를 산 뒤의 매도 목록 [(봉, 가격, 비율)]. 같은 봉에서는 손절을 먼저 본다."""
-    end = min(s + HORIZON - 1, len(c) - 1)
+    end = min(s + horizon - 1, len(c) - 1)
     fills, left, hit, bottom, peak = [], 1.0, 0, low0, o[s]
     for t in range(s, end + 1):
         def target():

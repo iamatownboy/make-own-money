@@ -17,8 +17,9 @@ import streamlit as st
 from quant_core.data_loader import latest_completed_market_session
 from quant_core.exit_paper import HORIZON, PAPER_START, paper_summary
 from quant_core.pattern_scanner import (NDX_CACHE, PAPER_FILE, PLACEBO_FILE, history_summary, load_ndx_changes,
-                                        universe_subset)
+                                        one_per_signal, universe_subset)
 from quant_core.pattern_setup import TIMEFRAMES
+from quant_core.spread_picks import MIN_PICKS, PAST, PAST_PICKS, SIZES, spread_outcomes
 from ui_styles import render_styles
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -230,6 +231,18 @@ def _universe_notice(data):
                   '지수에서 나간 종목이 추천될 수 있어요.')
 
 
+def _current_records(data, history, placebo=()):
+    """지금 추천 대상의 (추천, 비교군)만 남긴다. 나스닥100 명단을 읽을 수 없으면 None."""
+    if data.get('universe_name') != 'ndx100':
+        return history, placebo
+    try:
+        with open(NDX_CACHE, encoding='utf-8') as file:
+            tickers = [row['ticker'] for row in csv.DictReader(file)]
+    except (OSError, KeyError):
+        return None
+    return universe_subset(history, placebo, tickers, load_ndx_changes())
+
+
 def _performance_summary(data, history):
     stored = data.get('summary') or {}
     by_tf = stored.get('by_tf') or {}
@@ -239,14 +252,36 @@ def _performance_summary(data, history):
     placebo = _load(PLACEBO_FILE) or []
     summary = history_summary(history, placebo)
     if data.get('universe_name') == 'ndx100':
-        try:
-            with open(NDX_CACHE, encoding='utf-8') as file:
-                tickers = [row['ticker'] for row in csv.DictReader(file)]
-        except (OSError, KeyError):
-            summary['current'] = stored.get('current')
-        else:
-            summary['current'] = history_summary(*universe_subset(history, placebo, tickers, load_ndx_changes()))
+        current = _current_records(data, history, placebo)
+        summary['current'] = history_summary(*current) if current else stored.get('current')
     return summary
+
+
+def _spread_html(records, scope):
+    """추천을 몇 종목에 나눠 샀는지에 따른 결과. 실제 추천을 먼저 놓고 과거 시험을 옆에 둔다."""
+    picks = [h for h in one_per_signal(records) if (h.get('eval') or {}).get('ret') is not None]
+    count, live = spread_outcomes([h['eval']['ret'] for h in picks], [h['rec_date'] for h in picks])
+
+    def cells(row, tag):
+        values = (f'{row["loss"]:.0f}%', f'{round(row["bad"]):+d}%') if row else ('-', '-')
+        return ''.join(f'<td><{tag}>{v}</{tag}></td>' for v in values)
+
+    rows = ''.join(f'<tr><th scope="row">{k}종목</th>{cells(live.get(k), "b")}{cells(PAST[k], "span")}</tr>'
+                   for k in SIZES)
+    real = (f'{escape(scope)} {count}건, 진행 중이면 지금 가격으로 계산' if live
+            else f'반년 안에 {MIN_PICKS}건이 쌓이면 표시')
+    return ('<section class="pt-performance"><h2 class="pt-sec">나눠 사기</h2>'
+            '<table class="pt-tf"><caption>추천을 같은 금액씩 나눠 샀을 때</caption><thead>'
+            '<tr><td></td><th colspan="2" scope="colgroup">실제 추천</th><th colspan="2" scope="colgroup">과거 시험</th></tr>'
+            '<tr><td></td><th scope="col">손해 확률</th><th scope="col">나쁠 때</th>'
+            '<th scope="col">손해 확률</th><th scope="col">나쁠 때</th></tr>'
+            f'</thead><tbody>{rows}</tbody></table>'
+            '<div class="pt-score">여러 종목에 나눠 사면 <b>크게 잃는 일이 줄어듭니다.</b> 크게 버는 일도 함께 줄고, '
+            '평균 수익은 그대로입니다. 한 주에 몰아 사면 같이 떨어지기 쉬워 효과가 줄어듭니다.'
+            '<br><span class="pt-muted">손해 확률: 산 종목을 합쳐 손해였던 비율. 시장에 따라 크게 달라집니다.'
+            '<br>나쁠 때: 20번 중 1번은 이보다 더 잃었습니다.'
+            f'<br>실제 추천: {real}'
+            f'<br>과거 시험: S&amp;P 500 과거 구성종목의 2013~2026년 추천 {PAST_PICKS:,}건</span></div></section>')
 
 
 def _paper_text(records):
@@ -312,6 +347,8 @@ def render_pattern_tab():
     table = _timeframe_table_html(by_tf) if by_tf else ''
     st.markdown('<section class="pt-performance"><h2 class="pt-sec">추천 성과</h2>'
                 f'{table}<div class="pt-score">{score}</div></section>', unsafe_allow_html=True)
+    current = _current_records(data, hist)
+    st.markdown(_spread_html(current[0] if current else [], _universe_label(data)), unsafe_allow_html=True)
 
     watch = data.get('watch') or []
     if watch:

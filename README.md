@@ -68,6 +68,7 @@ make_own_money/
 │   ├── pattern_setup.py        # 패턴 규칙·탐지·채점 (단일 기준)
 │   ├── pattern_scanner.py      # 나스닥100 명단, 시세, 스캔, 기록, 요약
 │   ├── exit_paper.py           # 파는 방법 모의 비교 (가짜 돈)
+│   ├── spread_picks.py         # 여러 종목에 나눠 샀을 때의 결과
 │   ├── notifier.py             # 새 추천 알림 (텔레그램·메일)
 │   ├── screener.py             # 점수제 82종목 스캔
 │   ├── tracker.py              # 점수제 추천 채점과 QQQ 비교
