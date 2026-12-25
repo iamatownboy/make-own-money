@@ -279,22 +279,50 @@ def test_stored_records_are_intact():
         assert ids and len(ids) == len(set(ids)), path
 
 
-def test_daily_scan_propagates_a_failed_stage_and_skips_alert(monkeypatch):
-    calls = []
-    monkeypatch.setattr(daily_scan, 'check_records_intact', lambda: None)
+@pytest.mark.parametrize('broken', [(), ('pattern',), ('score',), ('pattern', 'score')])
+def test_failed_half_is_undone_and_finished_half_is_saved(record_files, monkeypatch, tmp_path, broken):
+    """한쪽이 도중에 실패하면 그쪽 파일만 되돌리고, 끝까지 성공한 쪽은 저장하고 알린다. 실행은 실패로 표시한다."""
+    written = {'pattern': ['PATTERN_HISTORY_FILE', 'PLACEBO_FILE', 'PAPER_FILE', 'SETUPS_FILE'],
+               'score': ['SCORE_HISTORY_FILE', 'RECOMMENDATION_CACHE_FILE']}
+    paths = {**record_files, 'PAPER_FILE': tmp_path / 'paper.json'}              # 모의 기록은 아직 없는 파일
+    before = {name: path.read_text() if path.exists() else None for name, path in paths.items()}
+    alerts, marker = [], tmp_path / 'output.txt'
+
+    def part(name):
+        def run(session):
+            assert session == FRI
+            for file in written[name]:
+                paths[file].write_text('new')
+            if name in broken:
+                raise RuntimeError(f'{name} scan failure')
+            return {'part': name}
+        return run
+
+    monkeypatch.setenv('GITHUB_OUTPUT', str(marker))
+    monkeypatch.setattr(daily_scan, 'PAPER_FILE', str(paths['PAPER_FILE']))
     monkeypatch.setattr(daily_scan, 'latest_completed_market_session', lambda: FRI)
-    monkeypatch.setattr(daily_scan, 'wait_for_fresh_bars', calls.append)
-    monkeypatch.setattr(daily_scan, 'run_pattern_part', lambda session: {'date': str(session.date())})
-    monkeypatch.setattr(daily_scan, 'notify_pattern_scan_results', lambda _: pytest.fail('스캔 실패 후 알림'))
-
-    def fail_score(session):
-        assert session == FRI
-        raise RuntimeError('score scan failure')
-
-    monkeypatch.setattr(daily_scan, 'run_score_part', fail_score)
-    with pytest.raises(RuntimeError, match='score scan failure'):
+    monkeypatch.setattr(daily_scan, 'wait_for_fresh_bars', lambda _: None)
+    monkeypatch.setattr(daily_scan, 'run_pattern_part', part('pattern'))
+    monkeypatch.setattr(daily_scan, 'run_score_part', part('score'))
+    monkeypatch.setattr(daily_scan, 'notify_pattern_scan_results', alerts.append)
+    if broken:
+        with pytest.raises(SystemExit) as stop:
+            daily_scan.main([])
+        assert stop.value.code                                                   # 0이면 실패가 묻힌다
+    else:
         daily_scan.main([])
-    assert calls == [FRI]
+
+    for name, files in written.items():
+        for file in files:
+            now = paths[file].read_text() if paths[file].exists() else None
+            assert now == (before[file] if name in broken else 'new'), file
+    assert alerts == ([] if 'pattern' in broken else [{'part': 'pattern'}])
+    # 한쪽만 실패했을 때만 표시를 남기고, 워크플로는 그 표시를 보고 커밋한다
+    assert marker.exists() == (len(broken) == 1)
+    if marker.exists():
+        key, value = marker.read_text().strip().split('=')
+        with open(os.path.join(daily_scan.PROJECT_ROOT, '.github', 'workflows', 'daily_scan.yml'), encoding='utf-8') as f:
+            assert f"if: ${{{{ success() || steps.scan.outputs.{key} == '{value}' }}}}" in f.read()
 
 
 def test_scheduled_retry_skips_only_when_both_snapshots_cover_session(monkeypatch, tmp_path):

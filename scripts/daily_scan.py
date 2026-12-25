@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import sys
+import traceback
 from datetime import datetime
 
 # 프로젝트 루트 경로 추가
@@ -16,7 +17,7 @@ if PROJECT_ROOT not in sys.path:
 
 from quant_core.screener import RECOMMENDATION_CACHE_FILE, run_full_market_scan
 from quant_core.tracker import HISTORY_FILE as SCORE_HISTORY_FILE, evaluate_and_learn_from_history
-from quant_core.pattern_scanner import (HISTORY_FILE as PATTERN_HISTORY_FILE, PLACEBO_FILE, SETUPS_FILE,
+from quant_core.pattern_scanner import (HISTORY_FILE as PATTERN_HISTORY_FILE, PAPER_FILE, PLACEBO_FILE, SETUPS_FILE,
                                         notify_pattern_scan_results, run_pattern_scan)
 from quant_core.data_loader import latest_completed_market_session, wait_for_latest_daily_bars
 
@@ -81,6 +82,29 @@ def session_already_saved(session):
     return True
 
 
+def run_part(run, session, files):
+    """
+    스캔 한쪽을 실행하고 (성공 여부, 결과)를 돌려준다.
+    도중에 실패하면 그쪽 파일을 스캔 전으로 되돌린다. 비교군 없는 추천처럼 반쪽짜리 기록이 저장되면 안 된다.
+    """
+    before = {}
+    for path in files:
+        if os.path.exists(path):
+            with open(path, 'rb') as f:
+                before[path] = f.read()
+    try:
+        return True, run(session)
+    except Exception:
+        traceback.print_exc()
+    for path in files:
+        if path in before:
+            with open(path, 'wb') as f:
+                f.write(before[path])
+        elif os.path.exists(path):
+            os.remove(path)
+    return False, None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument('--skip-current', action='store_true', help='이미 저장한 거래일은 건너뜀')
@@ -91,9 +115,18 @@ def main(argv=None):
         return
     check_records_intact()
     wait_for_fresh_bars(session)
-    pattern_result = run_pattern_part(session)
-    run_score_part(session)
-    notify_pattern_scan_results(pattern_result)
+    pattern_ok, pattern_result = run_part(run_pattern_part, session,
+                                          (PATTERN_HISTORY_FILE, PLACEBO_FILE, PAPER_FILE, SETUPS_FILE))
+    score_ok, _ = run_part(run_score_part, session, (SCORE_HISTORY_FILE, RECOMMENDATION_CACHE_FILE))
+    if pattern_ok:
+        notify_pattern_scan_results(pattern_result)
+    if pattern_ok != score_ok and os.environ.get('GITHUB_OUTPUT'):
+        # 실행이 실패로 끝나도 성공한 쪽의 결과는 커밋하라고 daily_scan.yml에 알린다
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+            f.write('half_saved=true\n')
+    failed = [name for name, ok in (('패턴', pattern_ok), ('점수제', score_ok)) if not ok]
+    if failed:
+        raise SystemExit(f"❌ {', '.join(failed)} 스캔이 실패했습니다. 다음 예약 때 다시 시도합니다.")
     print(f"\n[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] ✨ 모든 일일 작업 종료\n")
 
 
