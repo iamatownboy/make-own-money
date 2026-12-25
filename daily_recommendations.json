@@ -1,6 +1,7 @@
 {
   "date": "2026-12-24",
-  "updated_at": "2026-12-25 02:34:41",
+  "market_date": "2026-12-24",
+  "updated_at": "2026-12-25 05:21:55",
   "recommendations": [],
   "scan_diagnostics": {
     "scanned": 82,
@@ -10,38 +11,11 @@
       {
         "ticker": "TXN",
         "name": "텍사스 인스트루먼트",
-        "total_score": 73,
+        "total_score": 65,
         "risk_reward_ratio": 0.84,
         "blockers": [
+          "점수 65/68",
           "손익비 0.84/1.20"
-        ]
-      },
-      {
-        "ticker": "MU",
-        "name": "마이크론",
-        "total_score": 61,
-        "risk_reward_ratio": 1.92,
-        "blockers": [
-          "점수 61/68"
-        ]
-      },
-      {
-        "ticker": "MELI",
-        "name": "메르카도리브레",
-        "total_score": 61,
-        "risk_reward_ratio": 1.38,
-        "blockers": [
-          "점수 61/68"
-        ]
-      },
-      {
-        "ticker": "GOOGL",
-        "name": "알파벳 (구글)",
-        "total_score": 56,
-        "risk_reward_ratio": 0.93,
-        "blockers": [
-          "점수 56/68",
-          "손익비 0.93/1.20"
         ]
       },
       {
@@ -53,7 +27,36 @@
           "점수 56/68",
           "손익비 0.93/1.20"
         ]
+      },
+      {
+        "ticker": "MELI",
+        "name": "메르카도리브레",
+        "total_score": 53,
+        "risk_reward_ratio": 1.38,
+        "blockers": [
+          "점수 53/68"
+        ]
+      },
+      {
+        "ticker": "MU",
+        "name": "마이크론",
+        "total_score": 53,
+        "risk_reward_ratio": 1.92,
+        "blockers": [
+          "점수 53/68"
+        ]
+      },
+      {
+        "ticker": "ON",
+        "name": "온세미",
+        "total_score": 53,
+        "risk_reward_ratio": 0.58,
+        "blockers": [
+          "점수 53/68",
+          "손익비 0.58/1.20"
+        ]
       }
     ]
-  }
+  },
+  "history_total": 24
 }

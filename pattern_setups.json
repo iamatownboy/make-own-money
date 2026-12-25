@@ -2,10 +2,13 @@
  "date": "2026-12-24",
  "latest_session": "2026-12-24",
  "stale": false,
- "generated_at": "2026-12-25 02:34:28",
+ "generated_at": "2026-12-25 05:21:39",
  "universe": 101,
  "universe_name": "ndx100",
+ "universe_source": "wikipedia",
+ "universe_checked": "2026-12-24",
  "liquid": 101,
+ "scanned": 97,
  "etf": [
   {
    "ticker": "QQQ",
@@ -81,6 +84,24 @@
  ],
  "watch": [
   {
+   "ticker": "INTU",
+   "name": "Intuit Inc.",
+   "tf": "1d",
+   "tf_label": "일봉",
+   "price": 284.41,
+   "buy_high": 276.3843,
+   "distance_pct": 2.9
+  },
+  {
+   "ticker": "CPRT",
+   "name": "Copart, Inc.",
+   "tf": "1w",
+   "tf_label": "주봉",
+   "price": 34.14,
+   "buy_high": 33.8616,
+   "distance_pct": 0.8
+  },
+  {
    "ticker": "QCOM",
    "name": "QUALCOMM Incorporated",
    "tf": "1w",
@@ -90,35 +111,52 @@
    "distance_pct": 4.9
   },
   {
-   "ticker": "INTU",
-   "name": "Intuit Inc.",
-   "tf": "1d",
-   "tf_label": "일봉",
-   "price": 284.41,
-   "buy_high": 276.3843,
-   "distance_pct": 2.9
+   "ticker": "AMAT",
+   "name": "Applied Materials, Inc.",
+   "tf": "1w",
+   "tf_label": "주봉",
+   "price": 297.52,
+   "buy_high": 253.9125,
+   "distance_pct": 17.2
   }
  ],
  "summary": {
-  "total": 148,
-  "hit": 47,
-  "stop": 84,
-  "open": 17,
-  "hit_rate": 35.9,
-  "decided": 131,
-  "avg_ret": -3.32,
-  "avg_excess": -0.48,
-  "finished": 99,
+  "total": 120,
+  "records": 148,
+  "hit": 40,
+  "stop": 67,
+  "open": 13,
+  "hit_rate": 37.4,
+  "decided": 107,
+  "avg_ret": -3.7,
+  "avg_excess": -0.77,
+  "finished": 80,
   "by_tf": {
    "1d": {
     "total": 103,
-    "decided": 96,
-    "hit_rate": 40.6
+    "decided": 95,
+    "hit_rate": 40.0,
+    "matched": {
+     "decided": 246,
+     "hit": 72,
+     "stop": 174,
+     "hit_rate": 29.3,
+     "recommendations": 82,
+     "recommendation_hit_rate": 37.8
+    }
    },
    "1w": {
     "total": 45,
     "decided": 35,
-    "hit_rate": 22.9
+    "hit_rate": 22.9,
+    "matched": {
+     "decided": 81,
+     "hit": 18,
+     "stop": 63,
+     "hit_rate": 22.2,
+     "recommendations": 27,
+     "recommendation_hit_rate": 22.2
+    }
    }
   },
   "baseline": {
@@ -129,31 +167,50 @@
    "hit_rate": 27.6
   },
   "baseline_matched": {
-   "decided": 366,
-   "hit": 101,
-   "stop": 265,
-   "hit_rate": 27.6
+   "decided": 276,
+   "hit": 76,
+   "stop": 200,
+   "hit_rate": 27.5,
+   "recommendations": 92,
+   "recommendation_hit_rate": 35.9
   },
   "current": {
-   "total": 52,
-   "hit": 15,
-   "stop": 30,
-   "open": 7,
-   "hit_rate": 33.3,
-   "decided": 45,
-   "avg_ret": -7.18,
-   "avg_excess": -4.15,
-   "finished": 32,
+   "total": 43,
+   "records": 52,
+   "hit": 13,
+   "stop": 25,
+   "open": 5,
+   "hit_rate": 34.2,
+   "decided": 38,
+   "avg_ret": -6.92,
+   "avg_excess": -3.87,
+   "finished": 27,
    "by_tf": {
     "1d": {
      "total": 34,
      "decided": 32,
-     "hit_rate": 40.6
+     "hit_rate": 40.6,
+     "matched": {
+      "decided": 75,
+      "hit": 19,
+      "stop": 56,
+      "hit_rate": 25.3,
+      "recommendations": 25,
+      "recommendation_hit_rate": 36.0
+     }
     },
     "1w": {
      "total": 18,
      "decided": 13,
-     "hit_rate": 15.4
+     "hit_rate": 15.4,
+     "matched": {
+      "decided": 30,
+      "hit": 5,
+      "stop": 25,
+      "hit_rate": 16.7,
+      "recommendations": 10,
+      "recommendation_hit_rate": 20.0
+     }
     }
    },
    "baseline": {
@@ -164,12 +221,14 @@
     "hit_rate": 23.1
    },
    "baseline_matched": {
-    "decided": 122,
-    "hit": 29,
-    "stop": 93,
-    "hit_rate": 23.8
+    "decided": 90,
+    "hit": 19,
+    "stop": 71,
+    "hit_rate": 21.1,
+    "recommendations": 30,
+    "recommendation_hit_rate": 30.0
    }
   }
  },
- "elapsed_sec": 11.4
+ "elapsed_sec": 16.9
 }

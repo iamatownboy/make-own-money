@@ -32,7 +32,8 @@
     "exit_gapped": true,
     "realized_pnl_pct": 5.53,
     "realized_pnl_net_pct": 5.28,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 3.53
   },
   {
     "date": "2026-09-17",
@@ -65,7 +66,8 @@
     "exit_date": "2026-09-18",
     "realized_pnl_pct": 4.02,
     "realized_pnl_net_pct": 3.77,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 0.63
   },
   {
     "date": "2026-09-17",
@@ -100,7 +102,8 @@
     "exit_gapped": false,
     "realized_pnl_pct": 6.29,
     "realized_pnl_net_pct": 6.04,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 3.53
   },
   {
     "date": "2026-09-17",
@@ -133,7 +136,8 @@
     "exit_date": "2026-09-18",
     "realized_pnl_pct": 7.03,
     "realized_pnl_net_pct": 6.78,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 0.63
   },
   {
     "date": "2026-09-17",
@@ -168,7 +172,8 @@
     "exit_gapped": false,
     "realized_pnl_pct": 8.01,
     "realized_pnl_net_pct": 7.76,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 3.53
   },
   {
     "date": "2026-09-17",
@@ -203,7 +208,8 @@
     "exit_gapped": false,
     "realized_pnl_pct": 4.34,
     "realized_pnl_net_pct": 4.09,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 3.53
   },
   {
     "date": "2026-09-17",
@@ -236,7 +242,8 @@
     "exit_date": "2026-09-18",
     "realized_pnl_pct": 5.81,
     "realized_pnl_net_pct": 5.56,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 0.63
   },
   {
     "date": "2026-09-17",
@@ -271,7 +278,8 @@
     "exit_gapped": false,
     "realized_pnl_pct": 5.26,
     "realized_pnl_net_pct": 5.01,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 3.53
   },
   {
     "date": "2026-09-17",
@@ -304,7 +312,8 @@
     "exit_date": "2026-09-18",
     "realized_pnl_pct": 8.31,
     "realized_pnl_net_pct": 8.06,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 0.63
   },
   {
     "date": "2026-09-17",
@@ -339,7 +348,8 @@
     "exit_gapped": false,
     "realized_pnl_pct": -5.66,
     "realized_pnl_net_pct": -5.91,
-    "failure_reason": "'피보나치황금지지' 패턴 지지선 붕괴 및 단기 차익 실현 매물 출회"
+    "failure_reason": "'피보나치황금지지' 패턴 지지선 붕괴 및 단기 차익 실현 매물 출회",
+    "benchmark_return_pct": 2.84
   },
   {
     "date": "2026-09-17",
@@ -374,7 +384,8 @@
     "exit_gapped": false,
     "realized_pnl_pct": -8.16,
     "realized_pnl_net_pct": -8.41,
-    "failure_reason": "'피보나치지지' 패턴 지지선 붕괴 및 단기 차익 실현 매물 출회"
+    "failure_reason": "'피보나치지지' 패턴 지지선 붕괴 및 단기 차익 실현 매물 출회",
+    "benchmark_return_pct": 5.8
   },
   {
     "date": "2026-09-17",
@@ -409,7 +420,8 @@
     "exit_gapped": true,
     "realized_pnl_pct": 11.02,
     "realized_pnl_net_pct": 10.77,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 4.37
   },
   {
     "recommendation_id": "2026-09-17_TSM_v1.0.0",
@@ -457,7 +469,8 @@
     "exit_date": "2026-09-21",
     "exit_kind": "TARGET",
     "exit_gapped": false,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 3.53
   },
   {
     "recommendation_id": "2026-09-17_GOOGL_v1.0.0",
@@ -503,7 +516,8 @@
     "is_completed": true,
     "exit_price": 358.43,
     "exit_date": "2026-09-18",
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 0.63
   },
   {
     "recommendation_id": "2026-09-17_MU_v1.0.0",
@@ -551,7 +565,8 @@
     "exit_date": "2026-09-21",
     "exit_kind": "TARGET",
     "exit_gapped": true,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 3.53
   },
   {
     "recommendation_id": "2026-09-17_ASML_v1.0.0",
@@ -599,7 +614,8 @@
     "exit_date": "2026-09-21",
     "exit_kind": "TARGET",
     "exit_gapped": false,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 3.53
   },
   {
     "recommendation_id": "2026-09-18_ASML_v1.0.0",
@@ -647,7 +663,8 @@
     "exit_date": "2026-09-28",
     "exit_kind": "TARGET",
     "exit_gapped": false,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 2.2
   },
   {
     "recommendation_id": "2026-09-18_TSM_v1.0.0",
@@ -695,7 +712,8 @@
     "exit_date": "2026-09-22",
     "exit_kind": "TARGET",
     "exit_gapped": false,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 3.71
   },
   {
     "recommendation_id": "2026-09-18_MU_v1.0.0",
@@ -743,7 +761,8 @@
     "exit_date": "2026-09-22",
     "exit_kind": "TARGET",
     "exit_gapped": false,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 3.71
   },
   {
     "recommendation_id": "2026-12-01_MPWR_v1.0.0",
@@ -791,7 +810,8 @@
     "exit_date": "2026-12-17",
     "exit_kind": "TARGET",
     "exit_gapped": false,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": -0.39
   },
   {
     "recommendation_id": "2026-12-03_IONQ_v1.0.0",
@@ -839,7 +859,8 @@
     "exit_date": "2026-12-04",
     "exit_kind": "STOP",
     "exit_gapped": false,
-    "failure_reason": "기술적 손절선($31.87) 하방 이탈"
+    "failure_reason": "기술적 손절선($31.87) 하방 이탈",
+    "benchmark_return_pct": -2.64
   },
   {
     "recommendation_id": "2026-12-04_IONQ_v1.0.0",
@@ -887,7 +908,8 @@
     "exit_date": "2026-12-07",
     "exit_kind": "STOP",
     "exit_gapped": true,
-    "failure_reason": "기술적 손절선($31.87) 하방 이탈 · 손절선($31.87) 미체결 갭하락으로 시가 $31.50 체결"
+    "failure_reason": "기술적 손절선($31.87) 하방 이탈 · 손절선($31.87) 미체결 갭하락으로 시가 $31.50 체결",
+    "benchmark_return_pct": -1.57
   },
   {
     "recommendation_id": "2026-12-08_MPWR_v1.0.0",
@@ -935,7 +957,8 @@
     "exit_date": "2026-12-17",
     "exit_kind": "TARGET",
     "exit_gapped": false,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 2.72
   },
   {
     "recommendation_id": "2026-12-09_MPWR_v1.0.0",
@@ -983,6 +1006,7 @@
     "exit_date": "2026-12-17",
     "exit_kind": "TARGET",
     "exit_gapped": false,
-    "failure_reason": null
+    "failure_reason": null,
+    "benchmark_return_pct": 2.1
   }
 ]
