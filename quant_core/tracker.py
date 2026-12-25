@@ -74,6 +74,21 @@ def normalize_factor_tag(tag: str) -> str:
     return tag
 
 
+def read_history_file() -> List[Dict[str, Any]]:
+    """
+    저장된 추천 기록 JSON을 읽습니다. 파일이 없으면 빈 목록입니다.
+    있는데 읽을 수 없으면 멈춥니다. 빈 목록으로 보고 이어 쓰면 쌓아 둔 기록이 사라집니다.
+    """
+    if not os.path.exists(HISTORY_FILE):
+        return []
+    try:
+        with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except ValueError as exc:
+        raise RuntimeError(f'{os.path.basename(HISTORY_FILE)} 파일이 깨져 있어 멈췄습니다. '
+                           f'깃 기록에서 되돌린 뒤 다시 실행하세요. ({exc})') from exc
+
+
 def load_history() -> List[Dict[str, Any]]:
     """일일 스캔 JSON과 Supabase 추천 기록을 합쳐 읽습니다."""
     def _sanitize_item(it: Dict[str, Any]) -> Dict[str, Any]:
@@ -85,15 +100,7 @@ def load_history() -> List[Dict[str, Any]]:
             it['fee_slippage_pct'] = 0.25
         return it
 
-    local_items = []
-    if os.path.exists(HISTORY_FILE):
-        try:
-            with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
-                raw_items = json.load(f)
-                local_items = [_sanitize_item(i) for i in raw_items]
-        except Exception:
-            local_items = []
-
+    local_items = [_sanitize_item(i) for i in read_history_file()]
     db_items = db_load_history()
     if not db_items:
         return local_items

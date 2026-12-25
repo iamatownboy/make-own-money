@@ -71,6 +71,6 @@ def test_paper_file_round_trip_and_corrupt_file_is_not_overwritten(tmp_path, mon
     assert ps.update_paper_file([rec(df)], {'X': df}, df) == 1
     assert json.loads(path.read_text())[0]['eval']['status'] == 'open'
     path.write_text('{broken')
-    with pytest.raises(json.JSONDecodeError):
+    with pytest.raises(RuntimeError, match='깨져'):
         ps.update_paper_file([], {}, df)
     assert path.read_text() == '{broken'

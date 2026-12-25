@@ -213,12 +213,19 @@ def test_score_scan_rejects_old_quotes_and_records_verified_session(monkeypatch,
                 'is_qualified': True, 'total_score': 70}
 
     monkeypatch.setattr(screener, 'analyze_single_stock_advanced', analyze)
+    monkeypatch.setattr(tracker, 'read_history_file', lambda: [{}] * 24)
+    with pytest.raises(RuntimeError, match='2개 중 1개뿐'):      # 절반만 분석된 날은 저장하지 않는다
+        screener.run_full_market_scan(True, FRI)
+    assert recorded == [] and not cache.exists()
+
+    monkeypatch.setattr(screener, 'MIN_COVERAGE', 0.5)
     assert [r['ticker'] for r in screener.run_full_market_scan(True, FRI)] == ['NEW']
     assert [r['market_date'] for r in recorded] == ['2026-10-30']
     saved = json.loads(cache.read_text(encoding='utf-8'))
     assert saved['date'] == saved['market_date'] == '2026-10-30'
     assert saved['scan_diagnostics']['scanned'] == 1
     assert saved['scan_diagnostics']['universe_size'] == 2
+    assert saved['history_total'] == 24
 
     monkeypatch.setattr(screener, 'analyze_single_stock_advanced', lambda *args: None)
     with pytest.raises(RuntimeError, match='분석할 수 있는'):
@@ -226,8 +233,55 @@ def test_score_scan_rejects_old_quotes_and_records_verified_session(monkeypatch,
     assert json.loads(cache.read_text(encoding='utf-8')) == saved
 
 
+@pytest.fixture
+def record_files(monkeypatch, tmp_path):
+    """지난 스캔이 적어 둔 건수(패턴 3, 비교군 9, 점수제 2)와 그만큼의 기록 파일."""
+    paths = {name: tmp_path / f'{name}.json' for name in ('SETUPS_FILE', 'RECOMMENDATION_CACHE_FILE',
+                                                          'PATTERN_HISTORY_FILE', 'PLACEBO_FILE', 'SCORE_HISTORY_FILE')}
+    for name, path in paths.items():
+        monkeypatch.setattr(daily_scan, name, str(path))
+    paths['SETUPS_FILE'].write_text('{"summary": {"total": 3, "baseline": {"total": 9}}}', encoding='utf-8')
+    paths['RECOMMENDATION_CACHE_FILE'].write_text('{"history_total": 2}', encoding='utf-8')
+    for name, count in (('PATTERN_HISTORY_FILE', 3), ('PLACEBO_FILE', 9), ('SCORE_HISTORY_FILE', 2)):
+        paths[name].write_text(json.dumps([{}] * count), encoding='utf-8')
+    return paths
+
+
+@pytest.mark.parametrize('name, content', [
+    ('PATTERN_HISTORY_FILE', '[{}, {}]'), ('PLACEBO_FILE', '[]'), ('SCORE_HISTORY_FILE', '[{}, {'),
+    ('SCORE_HISTORY_FILE', None),
+])
+def test_scan_stops_when_a_record_file_shrank(record_files, monkeypatch, name, content):
+    daily_scan.check_records_intact()                                  # 그대로면 통과
+    if content is None:
+        record_files[name].unlink()
+    else:
+        record_files[name].write_text(content, encoding='utf-8')
+    monkeypatch.setattr(daily_scan, 'latest_completed_market_session', lambda: FRI)
+    monkeypatch.setattr(daily_scan, 'wait_for_fresh_bars', lambda _: pytest.fail('기록이 줄었는데 스캔 진행'))
+    with pytest.raises(RuntimeError, match=record_files[name].name):
+        daily_scan.main([])
+
+
+def test_record_check_allows_growth_and_unknown_counts(record_files):
+    record_files['PATTERN_HISTORY_FILE'].write_text('[{}, {}, {}, {}]', encoding='utf-8')
+    record_files['RECOMMENDATION_CACHE_FILE'].write_text('{}', encoding='utf-8')     # 건수를 적기 전의 옛 결과
+    record_files['SCORE_HISTORY_FILE'].write_text('[]', encoding='utf-8')
+    daily_scan.check_records_intact()
+
+
+def test_stored_records_are_intact():
+    """저장소에 든 실제 기록: 지난 스캔 때보다 줄지 않았고, 같은 기록이 두 번 들어 있지 않다."""
+    daily_scan.check_records_intact()
+    for path, key in ((daily_scan.PATTERN_HISTORY_FILE, 'id'), (daily_scan.PLACEBO_FILE, 'id'),
+                      (daily_scan.SCORE_HISTORY_FILE, 'recommendation_id')):
+        ids = [r[key] for r in daily_scan._read_json(path)]
+        assert ids and len(ids) == len(set(ids)), path
+
+
 def test_daily_scan_propagates_a_failed_stage_and_skips_alert(monkeypatch):
     calls = []
+    monkeypatch.setattr(daily_scan, 'check_records_intact', lambda: None)
     monkeypatch.setattr(daily_scan, 'latest_completed_market_session', lambda: FRI)
     monkeypatch.setattr(daily_scan, 'wait_for_fresh_bars', calls.append)
     monkeypatch.setattr(daily_scan, 'run_pattern_part', lambda session: {'date': str(session.date())})

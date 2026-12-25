@@ -124,6 +124,7 @@ CORE_UNIVERSE = [
 RECOMMENDATION_CACHE_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'daily_recommendations.json')
 
 
+MIN_COVERAGE = 0.8     # 대상 종목 중 이만큼은 그날 종가로 분석돼야 결과를 저장한다
 BENCHMARK_TICKER = 'QQQ'
 _BENCHMARK_CACHE = {}
 _BENCHMARK_LOCK = Lock()
@@ -786,7 +787,7 @@ def load_score_snapshot(expected_session: pd.Timestamp = None) -> Dict[str, Any]
 def run_full_market_scan(force_refresh: bool = False, expected_session: pd.Timestamp = None) -> List[Dict[str, Any]]:
     """마지막 정규장 종가로 적격 종목을 선별하고 추천 이력과 캐시에 저장한다."""
     from .db import db_save_daily_cache, is_supabase_enabled
-    from .tracker import get_adaptive_factor_weights, record_daily_recommendations
+    from .tracker import get_adaptive_factor_weights, read_history_file, record_daily_recommendations
 
     session = expected_session if expected_session is not None else latest_completed_market_session()
     session_date = session.date().isoformat()
@@ -818,8 +819,9 @@ def run_full_market_scan(force_refresh: bool = False, expected_session: pd.Times
                     results.append(res)
             except Exception:
                 pass
-    if not results:
-        raise RuntimeError(f'{session_date} 종가로 분석할 수 있는 점수제 종목이 없습니다.')
+    if len(results) < len(CORE_UNIVERSE) * MIN_COVERAGE:
+        raise RuntimeError(f'{session_date} 종가로 분석할 수 있는 점수제 종목이 '
+                           f'{len(CORE_UNIVERSE)}개 중 {len(results)}개뿐이라 저장하지 않았습니다.')
 
     # 실전 진입 적격 종목만 선별 (최소 점수 68점 & 손익비 1.2 이상 & 쿨다운 미해당)
     qualified_results = [r for r in results if r.get('is_qualified', False)]
@@ -880,7 +882,8 @@ def run_full_market_scan(force_refresh: bool = False, expected_session: pd.Times
                 'market_date': session_date,
                 'updated_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
                 'recommendations': top_picks,
-                'scan_diagnostics': scan_diagnostics
+                'scan_diagnostics': scan_diagnostics,
+                'history_total': len(read_history_file())    # 다음 스캔이 기록이 줄지 않았는지 확인하는 기준
             }, f, ensure_ascii=False, indent=2, default=np_encoder)
         os.replace(temporary_path, RECOMMENDATION_CACHE_FILE)
         temporary_path = None

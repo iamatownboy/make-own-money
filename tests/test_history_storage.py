@@ -148,6 +148,18 @@ def test_failed_local_write_keeps_previous_snapshot(history_file, monkeypatch):
     assert list(history_file.parent.iterdir()) == [history_file]
 
 
+def test_broken_history_is_never_treated_as_empty(history_file, monkeypatch):
+    broken = '[{"date":"2026-11-01","ticker":"KEEP"},{"da'
+    history_file.write_text(broken, encoding="utf-8")
+    monkeypatch.setattr(tracker, "db_load_history", lambda: [])
+    recommendation = {"ticker": "NEW", "name": "New", "current_price": 100.0, "market_date": "2026-11-30"}
+
+    for read in (tracker.load_history, lambda: tracker.record_daily_recommendations([recommendation])):
+        with pytest.raises(RuntimeError, match="깨져"):
+            read()
+    assert history_file.read_text(encoding="utf-8") == broken
+
+
 def test_registration_inserts_only_new_rows_using_the_market_session(history_file, monkeypatch):
     monkeypatch.setattr(tracker, "db_load_history", lambda: [])
     monkeypatch.setattr(tracker, "is_supabase_enabled", lambda: True)

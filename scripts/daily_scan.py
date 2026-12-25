@@ -15,12 +15,37 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from quant_core.screener import RECOMMENDATION_CACHE_FILE, run_full_market_scan
-from quant_core.tracker import evaluate_and_learn_from_history
-from quant_core.pattern_scanner import SETUPS_FILE, notify_pattern_scan_results, run_pattern_scan
+from quant_core.tracker import HISTORY_FILE as SCORE_HISTORY_FILE, evaluate_and_learn_from_history
+from quant_core.pattern_scanner import (HISTORY_FILE as PATTERN_HISTORY_FILE, PLACEBO_FILE, SETUPS_FILE,
+                                        notify_pattern_scan_results, run_pattern_scan)
 from quant_core.data_loader import latest_completed_market_session, wait_for_latest_daily_bars
 
 # 야후 일봉 확인 최대 대기 시간(분). 0이면 한 번만 확인한다.
 FRESH_BAR_MAX_WAIT_MIN = float(os.environ.get('FRESH_BAR_MAX_WAIT_MIN', 90))
+
+
+def _read_json(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def check_records_intact():
+    """
+    지난 스캔이 적어 둔 건수보다 추천 기록이 적으면 멈춘다.
+    파일이 지워지거나 잘리거나 옛 버전으로 덮인 채 이어 쓰면 사라진 기록을 되찾기 어렵다.
+    """
+    summary = (_read_json(SETUPS_FILE) or {}).get('summary') or {}
+    expected = ((PATTERN_HISTORY_FILE, summary.get('total')),
+                (PLACEBO_FILE, (summary.get('baseline') or {}).get('total')),
+                (SCORE_HISTORY_FILE, (_read_json(RECOMMENDATION_CACHE_FILE) or {}).get('history_total')))
+    for path, count in expected:
+        found = len(_read_json(path) or [])
+        if found < (count or 0):
+            raise RuntimeError(f'{os.path.basename(path)} 기록이 지난 스캔 때 {count}건이었는데 지금 {found}건입니다. '
+                               '깃 기록에서 되돌린 뒤 다시 실행하세요.')
 
 
 def wait_for_fresh_bars(session):
@@ -50,11 +75,7 @@ def session_already_saved(session):
     """예약 실행에서 이미 저장한 거래일을 다시 스캔하지 않는다."""
     session_date = session.date().isoformat()
     for path, date_key in ((SETUPS_FILE, 'date'), (RECOMMENDATION_CACHE_FILE, 'market_date')):
-        try:
-            with open(path, encoding='utf-8') as f:
-                snapshot = json.load(f)
-        except (OSError, ValueError):
-            return False
+        snapshot = _read_json(path)
         if not isinstance(snapshot, dict) or snapshot.get(date_key) != session_date or snapshot.get('stale'):
             return False
     return True
@@ -68,6 +89,7 @@ def main(argv=None):
     if args.skip_current and session_already_saved(session):
         print(f"✅ {session.date()} 결과가 이미 저장되어 있습니다.")
         return
+    check_records_intact()
     wait_for_fresh_bars(session)
     pattern_result = run_pattern_part(session)
     run_score_part(session)

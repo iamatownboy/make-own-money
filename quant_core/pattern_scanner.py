@@ -70,6 +70,7 @@ NDX_UNDO_DAYS = 14                    # 이 기간 안의 교체를 되돌리는
 # 낮아서(docs/PATTERN_SCANNER.md, scripts/etf_swing_check.py) '추천'이 아니라 '현황'으로 둔다.
 ETF_WATCHLIST = [('QQQ', '나스닥100'), ('SMH', '반도체'), ('SPY', 'S&P 500'), ('GLD', '금')]
 
+MIN_COVERAGE = 0.9                    # 대상 종목 중 이만큼은 그날 시세가 들어와야 결과를 저장한다
 MIN_PRICE = 5.0
 MIN_DOLLAR_VOLUME = 30_000_000        # 시가총액을 조회할 후보를 줄이는 1차 거름망 ('nasdaq' 모드)
 # 'nasdaq' 모드에서 대형주만 추천. 환경변수 MIN_MARKET_CAP 으로 조절, 0 이하면 시가총액 필터를 끈다.
@@ -316,7 +317,7 @@ def load_market_caps(tickers: List[str], fetch=fetch_market_caps,
     조회에 실패한 종목은 오래된 값이라도 쓴다. 값을 끝내 못 구한 종목은 결과에 없다.
     """
     today = pd.Timestamp(today if today is not None else datetime.now().date())
-    cache = _load_json(MARKET_CAP_CACHE, {})
+    cache = _load_json(MARKET_CAP_CACHE, {}, rebuildable=True)
     caps: Dict[str, float] = {}
     todo: List[str] = []
     for t in tickers:
@@ -488,17 +489,30 @@ def attach_earnings(setups: List[Dict[str, Any]], rec_date: str, fetch=fetch_ear
 # ─────────────────────────────────────────────────────────────────────────────
 # 기록·채점
 # ─────────────────────────────────────────────────────────────────────────────
-def _load_json(path: str, default):
+def _load_json(path: str, default, rebuildable: bool = False):
+    """
+    JSON 파일을 읽는다. 파일이 없으면 default.
+    있는데 읽을 수 없으면 멈춘다. 빈 기록으로 보고 이어 쓰면 쌓아 둔 추천 기록이 통째로 사라지기 때문이다.
+    다음 스캔이 다시 만들 수 있는 파일(rebuildable)만 default 로 대신한다.
+    """
+    if not os.path.exists(path):
+        return default
     try:
         with open(path, 'r', encoding='utf-8') as f:
             return json.load(f)
-    except Exception:
-        return default
+    except ValueError as exc:
+        if rebuildable:
+            return default
+        raise RuntimeError(f'{os.path.basename(path)} 파일이 깨져 있어 멈췄습니다. '
+                           f'깃 기록에서 되돌린 뒤 다시 실행하세요. ({exc})') from exc
 
 
 def _save_json(path: str, obj) -> None:
-    with open(path, 'w', encoding='utf-8') as f:
+    """임시 파일에 다 쓴 뒤 바꿔 넣는다. 쓰다가 끊겨도 원래 파일이 반쪽으로 남지 않는다."""
+    temporary = f'{path}.tmp'
+    with open(temporary, 'w', encoding='utf-8') as f:
         json.dump(obj, f, ensure_ascii=False, indent=1, default=float)
+    os.replace(temporary, path)
 
 
 def append_history(setups: List[Dict[str, Any]], rec_date: str) -> List[str]:
@@ -639,10 +653,7 @@ def evaluate_placebos(full: Dict[str, pd.DataFrame], bench: Optional[pd.Series],
 
 def update_paper_file(hist: List[Dict[str, Any]], full: Dict[str, pd.DataFrame], bench: pd.DataFrame) -> int:
     """파는 방법 모의 비교 기록을 갱신한다. 파일이 깨져 있으면 덮어쓰지 않고 예외를 낸다."""
-    records = []
-    if os.path.exists(PAPER_FILE):
-        with open(PAPER_FILE, encoding='utf-8') as f:
-            records = json.load(f)
+    records = _load_json(PAPER_FILE, [])
     known = {r['id'] for r in records}
     active = {r['ticker'] for r in records if (r.get('eval') or {}).get('status') not in ('done', 'skipped')}
     active |= {h['ticker'] for h in hist if h['rec_date'] >= PAPER_START and h['id'] not in known}
@@ -650,9 +661,7 @@ def update_paper_file(hist: List[Dict[str, Any]], full: Dict[str, pd.DataFrame],
     extra = download_daily(missing, '4y', verbose=False) if missing else {}
     quotes = {**full, **{t: d.loc[:bench.index[-1]] for t, d in extra.items() if not d.empty}}
     records = update_paper(records, hist, quotes, bench)
-    temporary = PAPER_FILE + '.tmp'
-    _save_json(temporary, records)
-    os.replace(temporary, PAPER_FILE)
+    _save_json(PAPER_FILE, records)
     return len(records)
 
 
@@ -822,10 +831,13 @@ def run_pattern_scan(cache_dir: Optional[str] = None, verbose: bool = True,
         raise RuntimeError(f'{BENCHMARK}의 {session.date()} 일봉이 아직 반영되지 않았습니다.')
     bench_df = bench_df.loc[:session]
     bench = bench_df['Close']
-    previous = _load_json(SETUPS_FILE, {}) or {}
+    previous = _load_json(SETUPS_FILE, {}, rebuildable=True) or {}
     if rec_date < previous.get('date', rec_date):
         raise RuntimeError(f'시세 기준일 {rec_date}이 이전 스캔 기준일 {previous["date"]}보다 오래되었습니다.')
     full = {t: quotes[t].loc[:session] for t in liquid if t in quotes and t not in etf_tickers + [BENCHMARK]}
+    arrived = sum(session in df.index for df in full.values())
+    if arrived < len(liquid) * MIN_COVERAGE:
+        raise RuntimeError(f'{rec_date} 시세가 대상 {len(liquid)}종목 중 {arrived}종목만 들어와 저장하지 않았습니다.')
     current = {t: df for t, df in full.items() if session in df.index and len(df) >= 260}
     if not current:
         raise RuntimeError(f'{rec_date} 기준으로 분석할 수 있는 종목 시세가 없습니다.')

@@ -304,6 +304,36 @@ def test_append_history_returns_only_new_ids(tmp_path, monkeypatch):
     assert ps.append_history([s], '2026-09-23') == []
 
 
+# 14-1. 기록 파일 보호: 읽을 수 없는 파일을 빈 기록으로 보고 덮어쓰지 않고, 쓰다가 끊겨도 원래 파일이 남는다
+def test_broken_history_file_stops_the_scan_and_is_not_overwritten(tmp_path, monkeypatch):
+    import quant_core.pattern_scanner as ps
+    for attr, name in (('HISTORY_FILE', 'h.json'), ('PLACEBO_FILE', 'p.json')):
+        path = tmp_path / name
+        monkeypatch.setattr(ps, attr, str(path))
+        path.write_text('[{"id": "KEEP|1d", "rec_', encoding='utf-8')          # 쓰다가 잘린 파일
+    for step in (lambda: ps.append_history([], '2026-12-24'), lambda: ps.evaluate_history({}, None),
+                 lambda: ps.ensure_placebos([], {}, []), lambda: ps.evaluate_placebos({}, None)):
+        with pytest.raises(RuntimeError, match='깨져'):
+            step()
+    assert {p.read_text(encoding='utf-8') for p in tmp_path.iterdir()} == {'[{"id": "KEEP|1d", "rec_'}
+    assert ps._load_json(ps.HISTORY_FILE, {}, rebuildable=True) == {}          # 다시 만들 수 있는 파일은 기본값
+
+
+def test_interrupted_save_keeps_the_previous_file(tmp_path, monkeypatch):
+    import quant_core.pattern_scanner as ps
+    path = tmp_path / 'h.json'
+    ps._save_json(str(path), [{'id': 'KEEP'}])
+
+    def cut_off(obj, file, **kwargs):
+        file.write('[{"id"')
+        raise OSError('disk full')
+
+    monkeypatch.setattr(ps.json, 'dump', cut_off)
+    with pytest.raises(OSError):
+        ps._save_json(str(path), [{'id': 'KEEP'}, {'id': 'NEW'}])
+    assert json.loads(path.read_text(encoding='utf-8')) == [{'id': 'KEEP'}]
+
+
 # 15. 대형주 필터: 시가총액 기준 미만·조회 실패 종목 제외, 캐시 재사용, 조회 대량 실패 시 거래대금으로 대체
 def _vol_df(dollar, price=50.0):
     idx = pd.bdate_range('2026-06-01', periods=60)
@@ -516,9 +546,12 @@ def test_run_pattern_scan_ndx_mode_scans_only_members(tmp_path, monkeypatch):
                                    'universe_checked': '2026-01-05'})
     with pytest.raises(RuntimeError, match='QQQ'):
         ps.run_pattern_scan(verbose=False, expected_session=idx[-1] + pd.offsets.BDay())
+    with pytest.raises(RuntimeError, match='2종목 중 1종목'):      # 시세가 대부분 들어오지 않은 날은 저장하지 않는다
+        ps.run_pattern_scan(verbose=False, expected_session=idx[-1])
     assert ps._load_json(ps.SETUPS_FILE, {})['setups'] == [{'ticker': 'KEEP'}]
     assert not os.path.exists(ps.HISTORY_FILE)
     asked.clear()
+    monkeypatch.setattr(ps, 'MIN_COVERAGE', 0.5)
 
     out = ps.run_pattern_scan(verbose=False, expected_session=idx[-1])
     assert asked == [(['AAA', 'BBB', 'QQQ', 'GLD'], '4y')]  # 'ZZZ'(비구성종목)·3개월 유동성 조회 없음, QQQ 중복 없음
