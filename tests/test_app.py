@@ -94,12 +94,22 @@ def test_logout_also_ends_the_google_sign_in(app, monkeypatch):
     calls = []
     monkeypatch.setenv('AUTHORIZED_EMAILS', 'admin@example.com')
     monkeypatch.setattr(st, 'user', User())
-    monkeypatch.setattr(st, 'logout', lambda: (calls.append(True), setattr(User, 'is_logged_in', False)))
+    monkeypatch.setattr(st, 'logout', lambda: (calls.append('logout'), setattr(User, 'is_logged_in', False)))
+    monkeypatch.setattr(st, 'rerun', lambda: calls.append('rerun'))
     app.run()
     assert app.session_state['is_authenticated'] is True
     next(b for b in app.button if b.label == '로그아웃').click().run()
-    assert calls == [True]
+    # 로그아웃 뒤에 화면을 다시 그리면 로그인 쿠키를 지우라는 신호가 브라우저에 닿기 전에 대부분 사라진다
+    assert calls == ['logout']
     assert app.session_state['is_authenticated'] is False
+
+
+def test_google_login_package_comes_with_the_app():
+    """st.login()은 Authlib가 없으면 오류를 내는데, streamlit만 적어서는 함께 설치되지 않는다."""
+    assert re.search(r'(?m)^Authlib==', (ROOT / 'requirements.txt').read_text(encoding='utf-8'))
+    pytest.importorskip('authlib')      # 자동 테스트에서는 설치되므로 아래까지 확인한다
+    from streamlit.auth_util import is_authlib_installed
+    assert is_authlib_installed()
 
 
 @pytest.mark.parametrize('typed, opens', [('열려라 참깨', True), ('열려라', False)])

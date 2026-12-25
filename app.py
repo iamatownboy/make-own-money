@@ -350,7 +350,10 @@ with tab_rec:
             if st.button("로그아웃", width='stretch'):
                 st.session_state.is_authenticated = False
                 if hasattr(st, "user") and getattr(st.user, "is_logged_in", False):
-                    st.logout()     # Google 로그인도 함께 끊어야 다음 화면에서 다시 승인되지 않는다
+                    # Google 로그인도 끊어야 새로고침했을 때 다시 들어와지지 않는다.
+                    # 바로 st.rerun()을 부르면 로그인 쿠키를 지우라는 신호가 브라우저에 닿기 전에 대부분 사라진다.
+                    st.logout()
+                    st.stop()
                 st.rerun()
     st.markdown('<p class="qs-intro">피보나치 지지·빗각 돌파·다이버전스 타점 및 최소 손익비(1.20:1 이상)·최소 퀀트 점수(68점 이상) 커트라인을 통과한 엄선 종목입니다. (뉴욕 증시 거래일 기준)</p>', unsafe_allow_html=True)
     score_snapshot = load_score_snapshot(score_session)

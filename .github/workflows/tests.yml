@@ -22,8 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.11은 스캔 로봇이 쓰는 버전
-        python-version: ['3.11', '3.13']
+        # 3.11은 스캔 로봇이 쓰는 버전. 앱 서버의 버전은 Streamlit 설정에만 있어서 요즘 버전도 함께 확인한다
+        python-version: ['3.11', '3.13', '3.14']
 
     steps:
       - name: Checkout Repository
