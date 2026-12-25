@@ -31,6 +31,13 @@ def test_exit_prices_match_hand_calculation():
     assert fills('trail', [100, 100, 109], [101, 110, 109], [95, 98, 106], [100, 109, 107]) == [(2, 107.0, 1.0)]
 
 
+def test_weekly_picks_can_be_held_longer():
+    bars = [[p] * (ep.HORIZON + 50) for p in (100, 101, 99, 100)]
+    assert fills('current', *bars) == [(ep.HORIZON, 100.0, 1.0)]
+    longer = ep.exit_fills('current', *(np.array(x, float) for x in bars), None, 1, 80., 180., 95., horizon=130)
+    assert longer == [(130, 100.0, 1.0)]
+
+
 def test_waits_buys_next_open_and_finishes_after_horizon():
     df = flat(31 + ep.HORIZON)
     r = rec(df)

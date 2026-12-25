@@ -699,7 +699,7 @@ def _hit_stats(items: List[Dict[str, Any]]) -> Dict[str, Any]:
             'hit_rate': round(hit / dec * 100, 1) if dec else None}
 
 
-def _one_per_signal(hist: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def one_per_signal(hist: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """일봉과 주봉이 같은 스윙을 가리켜 종목·날짜·손절·목표가 모두 같은 추천은 합칠 때 한 번만 센다 (일봉을 남긴다)."""
     kept = {}
     for h in sorted(hist, key=lambda h: h['tf'] != '1d'):
@@ -737,7 +737,7 @@ def history_summary(hist: Optional[List[Dict[str, Any]]] = None,
     controls_by_rec = defaultdict(dict)
     for p in placebo:
         controls_by_rec[p['rec_id']].setdefault(p['ticker'], p)
-    hist = _one_per_signal(every)
+    hist = one_per_signal(every)
     rows = []
     for h in hist:
         e = h.get('eval') or {}
