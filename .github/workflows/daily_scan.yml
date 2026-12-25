@@ -52,6 +52,9 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           APP_URL: ${{ secrets.APP_URL }}
+          # 앱의 '최근 종가 재스캔'으로 Supabase에만 저장된 추천도 함께 채점한다 (비어 있으면 저장소의 JSON만 사용)
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             python scripts/daily_scan.py --skip-current

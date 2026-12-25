@@ -1,64 +1,88 @@
-# ⚡ Make Own Money: Toss-style Quant WTS & Screener
+# Make Own Money: 나스닥100 패턴 구간
 
-토스증권의 직관적인 UI/UX를 담아낸 **나스닥 성장주 전용 퀀트 WTS & 실전 매매 스크리너**입니다.  
-나스닥 100, 반도체, 테크, 우주항공 등 **82개 유니버스**를 병렬 스캔하여 기술적 눌림목 지지 타점과 손익비(1.2:1 이상)를 검증합니다.
+나스닥100 종목이 크게 오른 뒤 깊게 눌린 자리(**매수 검토 구간**)에 들어오면 보여 주고,
+그 추천이 실제로 맞았는지 매일 자동으로 채점하는 개인용 도구입니다.
 
----
-
-## 📌 핵심 기능
-
-1. **토스증권 스타일 WTS UI**:
-   - 차분하고 세련된 다크 테마 및 Pretendard 타이포그래피.
-   - 상태 태그, 실시간 시세, 추천 근거가 일체화된 단일 클릭 카드 레이아웃.
-
-2. **병렬 퀀트 스크리닝 엔진**:
-   - 멀티스레드(`ThreadPoolExecutor`) 기반 82개 종목 고속 스캔.
-   - 피보나치 되돌림 지지, 하락 추세선 돌파, RSI 상승 다이버전스 복합 기술 평가.
-   - 월가 애널리스트 컨센서스 목표주가 및 괴리율 실시간 연동 (표본 부족 시 명확히 분리).
-
-3. **실전 매매 손익 및 리스크 계산기 (100만원 기준)**:
-   - 야후 파이낸스 실시간 달러/원 환율(USD/KRW) 자동 반영.
-   - 기준 투자금 100만원 진입 시 예상 목표 수익과 최대 허용 손실을 대등하게 비교 산출.
-   - 진입가, 1차 목표가, 2차 목표가, 손절가 및 손익비(Reward/Risk Ratio) 4단계 카드 제공.
-
-4. **통계 기반 성과 추적 & 가중치 피드백 루프**:
-   - 일일 추천 종목의 실제 주가 궤적을 일자별로 순차 추적하여 적중률 및 실패 원인 감사 로그 기록.
-   - 최근 손절 종목 쿨다운(-12점) 및 팩터별 승률 기반 동적 가중치 보정.
+"반드시 사라"는 뜻이 아니라 "이 규칙 기준으로 검토할 자리"라는 뜻입니다. 투자 결정은 차트를 직접 보고 내립니다.
 
 ---
 
-## 🚀 빠른 시작
+## 화면
 
-### 1. 필수 패키지 설치
+1. **패턴 구간 (메인)**: 피보나치 스윙 되돌림 0.786~0.886 구간에 들어온 나스닥100 종목
+   - 카드마다 매수 구간, 손절, 1차 목표와 함께 **실제 추천 성적**을 같은 날 무작위 종목·과거 시험 숫자와 나란히 표시
+   - 레버리지 없는 지수 ETF(QQQ, SMH, SPY, GLD)는 추천이 아니라 현황만 표시
+   - 규칙과 근거: [docs/PATTERN_SCANNER.md](docs/PATTERN_SCANNER.md)
+2. **점수제 추천 (보조)**: 82개 성장주를 기술·재무·과거 통계로 점수 매겨 68점 이상, 손익비 1.2 이상만 표시
+   - 완료된 추천의 순수익률을 같은 기간 QQQ와 비교
+   - 규칙을 바꾸면 전략 버전을 올리고 성적을 따로 집계 (지금은 v1.1.0)
+3. **포트폴리오**: `user_portfolio.json`이 있을 때만 나타남. 개인 정보라 저장소에는 올리지 않음
+
+## 매일 자동으로 하는 일
+
+GitHub Actions가 화~토요일 아침(한국 시간)에 미국 정규장 종가로 스캔하고 결과를 저장소에 커밋합니다.
+
+1. 마지막 거래일의 일봉이 올라왔는지, 기록 파일이 온전한지 확인
+2. 나스닥100 명단 확인 후 매수 구간 탐지
+3. 지난 추천과 무작위 비교군 채점
+4. 점수제 스캔과 채점
+5. 새 추천이 있으면 텔레그램이나 메일로 알림 (설정한 경우)
+
+---
+
+## 빠른 시작
+
+파이썬 3.11 이상이 필요합니다.
+
 ```bash
 pip install -r requirements.txt
 ```
 
-### 2. 웹 대시보드 실행
 ```bash
 streamlit run app.py
 ```
-브라우저에서 `http://localhost:8501`로 접속하여 실시간 추천 종목 및 손익 가이드를 확인할 수 있습니다.
+
+브라우저에서 `http://localhost:8501`을 엽니다.
+
+### 고친 뒤 확인하기
+
+```bash
+pip install pytest
+```
+
+```bash
+python3 -m pytest tests -q
+```
+
+PR을 만들면 같은 테스트가 GitHub에서 자동으로 돕니다. 브랜치와 합치는 순서는 [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md)를 봅니다.
 
 ---
 
-## 📂 프로젝트 구조
+## 프로젝트 구조
 ```text
 make_own_money/
-├── app.py                      # 토스 감성 Streamlit WTS 메인 애플리케이션
-├── requirements.txt            # 클라우드 배포용 의존성 목록
-├── daily_recommendations.json   # 스크리너 당일 분석 캐시 (로컬 폴백용)
-├── recommendation_history.json # 성과 추적 데이터베이스 (로컬 폴백용)
-├── quant_core/                 # 퀀트 분석 코어 패키지
-│   ├── db.py                   # Supabase PostgreSQL 연동 및 로컬 JSON 하이브리드 어댑터
-│   ├── screener.py             # 82개 종목 초고속 병렬 스캐너
-│   ├── indicators.py           # 피보나치, RSI, EMA, 빗각 등 기술적 지표
-│   ├── prediction.py           # 가격 시나리오 및 목표가 산출
-│   ├── tracker.py              # 추천 성과 추적 엔진
-│   ├── data_loader.py          # 실시간 시세 및 환율 수집기
-│   └── backtester.py           # 백테스팅 시뮬레이터
-├── supabase_schema.sql         # Supabase 테이블 및 RLS 행 보안 정책 SQL
-└── .gitignore                  # Git 관리 제외 파일 목록
+├── app.py                      # 화면 시작점 (로그인, 점수제 추천, 포트폴리오)
+├── pattern_tab.py              # 패턴 구간 화면
+├── ui_styles.py, styles/       # 공통 스타일
+├── quant_core/
+│   ├── pattern_setup.py        # 패턴 규칙·탐지·채점 (단일 기준)
+│   ├── pattern_scanner.py      # 나스닥100 명단, 시세, 스캔, 기록, 요약
+│   ├── exit_paper.py           # 파는 방법 모의 비교 (가짜 돈)
+│   ├── notifier.py             # 새 추천 알림 (텔레그램·메일)
+│   ├── screener.py             # 점수제 82종목 스캔
+│   ├── tracker.py              # 점수제 추천 채점과 QQQ 비교
+│   ├── auth.py                 # 관리자 로그인 확인 규칙
+│   ├── db.py                   # Supabase 연동 (없으면 JSON 사용)
+│   └── indicators.py, prediction.py, data_loader.py, backtester.py
+├── scripts/
+│   ├── daily_scan.py           # 매일 도는 스캔
+│   └── fib_strategy_backtest.py 등  # 과거 시험
+├── tests/                      # 자동 테스트
+├── data/universes/             # 나스닥100 명단과 편입·편출 기록
+├── pattern_*.json              # 패턴 결과와 누적 기록 (스캔이 만듦)
+├── daily_recommendations.json, recommendation_history.json  # 점수제 결과와 누적 기록 (스캔이 만듦)
+├── supabase_schema.sql         # Supabase 테이블과 접근 규칙
+└── docs/                       # 규칙, 과거 시험 결과, 작업 방법
 ```
 
 ---
@@ -84,11 +108,25 @@ Supabase 대시보드의 **SQL Editor**에서 [`supabase_schema.sql`](supabase_s
 Streamlit Cloud 대시보드 (`Settings` > `Secrets`)에 다음을 추가합니다:
 
 ```toml
-# 관리자 인증 (Google OAuth 또는 시크릿 비밀번호)
+# 관리자 인증
 ADMIN_PASSWORD = "여기에_나만의_안전한_비밀번호_입력"
+# Google 로그인을 허용할 계정 (여러 개면 쉼표로 구분)
+AUTHORIZED_EMAILS = "admin@example.com"
 
 # Supabase 연결 설정
 SUPABASE_URL = "https://your-project-id.supabase.co"
 # 쓰기 권한이 필요한 경우 Supabase Settings > API의 'Secret keys' (service_role) 사용 권장
 SUPABASE_KEY = "your-supabase-key"
 ```
+
+`[auth]`처럼 대괄호로 시작하는 묶음이 이미 있으면 위 값들은 그보다 **위에** 적습니다. 아래에 적으면 그 묶음 안의 값으로 읽힙니다.
+
+### 3. GitHub Actions 시크릿 설정 (선택)
+GitHub 저장소의 `Settings` > `Secrets and variables` > `Actions`에 등록하면 매일 도는 스캔이 사용합니다. 없어도 스캔은 돕니다.
+
+| 이름 | 쓰임 |
+|---|---|
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | 새 추천을 텔레그램으로 알림 ([만드는 방법](docs/PATTERN_SCANNER.md#새-추천-알림)) |
+| `SMTP_USER`, `SMTP_PASSWORD`, `ALERT_EMAIL_TO` | 새 추천을 메일로 알림 |
+| `APP_URL` | 알림 끝에 붙일 앱 주소 |
+| `SUPABASE_URL`, `SUPABASE_KEY` | 앱의 '최근 종가 재스캔'으로 Supabase에만 저장된 추천도 함께 채점 |
