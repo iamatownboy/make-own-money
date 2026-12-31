@@ -130,7 +130,6 @@ ALHC,"Alignment Healthcare, Inc."
 ALKS,Alkermes plc
 ALKT,"Alkami Technology, Inc."
 ALLO,"Allogene Therapeutics, Inc."
-ALLR,"Allarity Therapeutics, Inc."
 ALLT,Allot Ltd.
 ALM,Almonty Industries Inc.
 ALMR,"Alamar Biosciences, Inc."
@@ -452,7 +451,6 @@ BSRR,Sierra Bancorp
 BSVN,Bank7 Corp.
 BSY,"Bentley Systems, Incorporated"
 BTBD,"BT Brands, Inc."
-BTCS,BTCS Inc.
 BTDR,Bitdeer Technologies Group
 BTLN,"Brightline Interactive, Inc."
 BTMD,Biote Corp.
@@ -762,6 +760,7 @@ CZR,"Caesars Entertainment, Inc."
 CZWI,"Citizens Community Bancorp, Inc."
 CZZL,Cizzle Brands Corporation
 DAAQ,Digital Asset Acquisition Corp.
+DAIC,"CID HoldCo, Inc."
 DAIO,Data I/O Corporation
 DAKT,"Daktronics, Inc."
 DASH,"DoorDash, Inc."
@@ -854,7 +853,6 @@ ECBK,"ECB Bancorp, Inc."
 ECHO,EchoStar Corporation
 ECOR,"electroCore, Inc."
 ECPG,Encore Capital Group Inc
-ECX,ECARX Holdings Inc.
 EDBL,Edible Garden AG Incorporated
 EDHL,Everbright Digital Holding Limited
 EDIT,"Editas Medicine, Inc."
@@ -1037,6 +1035,7 @@ FMAC,Future Money Acquisition Corporation
 FMAO,"Farmers & Merchants Bancorp, Inc."
 FMBH,"First Mid Bancshares, Inc."
 FMNB,Farmers National Banc Corp.
+FMND,Formind Group Inc.
 FNKO,"Funko, Inc."
 FNLC,"First Bancorp, Inc (ME)"
 FNRN,First Northern Community Bancorp
@@ -1169,6 +1168,7 @@ GLXY,Galaxy Digital Inc.
 GM,General Motors Company
 GMAB,Genmab A/S
 GMEX,GMEX ROBOTICS CORPORATION
+GMHS,Gamehaus Holdings Inc.
 GMM,Global Mofy AI Limited
 GNLN,"Greenlane Holdings, Inc."
 GNLX,Genelux Corporation
@@ -1514,6 +1514,7 @@ KGEI,Kolibri Global Energy Inc.
 KIDS,OrthoPediatrics Corp.
 KIDZ,KIDZ AI Inc.
 KINS,"Kingstone Companies, Inc"
+KITT,"Nauticus Robotics, Inc."
 KLAC,KLA Corporation
 KLIC,"Kulicke and Soffa Industries, Inc."
 KLRA,"Kailera Therapeutics, Inc."
@@ -1568,7 +1569,6 @@ LBTYA,Liberty Global Ltd.
 LBTYB,Liberty Global Ltd.
 LBTYK,Liberty Global Ltd.
 LCCC,Lakeshore Acquisition III Corp.
-LCFY,Locafy Limited
 LCID,"Lucid Group, Inc."
 LCNB,LCNB Corporation
 LCU,Lion Copper Corp.
@@ -1616,7 +1616,6 @@ LINE,"Lineage, Inc."
 LINK,"Interlink Electronics, Inc."
 LIS,LIS Technologies Inc.
 LITE,Lumentum Holdings Inc.
-LITS,"Lite Strategy, Inc."
 LIVE,Live Ventures Incorporated
 LIVN,LivaNova PLC
 LKFN,Lakeland Financial Corporation
@@ -2283,7 +2282,6 @@ QVCG,"QVC Group, Inc."
 QXL,Quantum X Labs Inc.
 RACD,Research Alliance Corporation IV
 RACV,Research Alliance Corporation V
-RADX,Radiopharm Theranostics Limited
 RAIL,"Freightcar America, Inc."
 RAND,Rand Capital Corporation
 RAPP,"Rapport Therapeutics, Inc."
@@ -2512,7 +2510,7 @@ SLAB,"Silicon Laboratories, Inc."
 SLDB,Solid Biosciences Inc.
 SLDE,"Slide Insurance Holdings, Inc."
 SLDP,"Solid Power, Inc."
-SLGL,Sol-Gel Technologies Ltd.
+SLGL,Sol-Gel Therapeutics Ltd.
 SLM,SLM Corporation
 SLMT,Solmate Infrastructure Public Limited Company
 SLN,Silence Therapeutics Plc
@@ -2612,7 +2610,6 @@ STRZ,Starz Entertainment Corp.
 STTK,"Shattuck Labs, Inc."
 STX,Seagate Technology Holdings PLC
 SUGP,SU Group Holdings Limited
-SUIG,Sui Group Holdings Limited
 SUJA,"Suja Life, Inc."
 SUMA,SUMA Acquisition Corporation
 SUNE,"SUNation Energy, Inc."

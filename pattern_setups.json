@@ -1,45 +1,45 @@
 {
- "date": "2026-12-29",
- "latest_session": "2026-12-29",
+ "date": "2026-12-30",
+ "latest_session": "2026-12-30",
  "stale": false,
- "generated_at": "2026-12-30 02:34:15",
+ "generated_at": "2026-12-31 02:37:25",
  "universe": 101,
  "universe_name": "ndx100",
  "universe_source": "wikipedia",
- "universe_checked": "2026-12-29",
+ "universe_checked": "2026-12-30",
  "liquid": 101,
- "scanned": 97,
+ "scanned": 98,
  "etf": [
   {
    "ticker": "QQQ",
    "name": "나스닥100",
-   "price": 674.72,
-   "chg_pct": -0.58,
-   "from_high_pct": -11.4,
+   "price": 669.63,
+   "chg_pct": -0.75,
+   "from_high_pct": -12.1,
    "status": null
   },
   {
    "ticker": "SMH",
    "name": "반도체",
-   "price": 444.03,
-   "chg_pct": -1.7,
-   "from_high_pct": -33.7,
+   "price": 437.14,
+   "chg_pct": -1.55,
+   "from_high_pct": -34.7,
    "status": null
   },
   {
    "ticker": "SPY",
    "name": "S&P 500",
-   "price": 736.27,
-   "chg_pct": -0.31,
-   "from_high_pct": -5.5,
+   "price": 729.61,
+   "chg_pct": -0.9,
+   "from_high_pct": -6.3,
    "status": null
   },
   {
    "ticker": "GLD",
    "name": "금",
-   "price": 324.24,
-   "chg_pct": -1.45,
-   "from_high_pct": -36.4,
+   "price": 322.23,
+   "chg_pct": -0.62,
+   "from_high_pct": -36.8,
    "status": null
   }
  ],
@@ -51,13 +51,13 @@
    "name": "Adobe Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 205.01,
+   "price": 201.79,
    "L": 190.1199951171875,
    "H": 294.5299987792969,
    "L_date": "2026-06-18",
    "H_date": "2026-09-04",
    "entry_date": "2026-12-11",
-   "retrace": 0.857,
+   "retrace": 0.888,
    "swing_pct": 54.9,
    "buy_high": 212.4637,
    "buy_low": 202.0227,
@@ -66,9 +66,9 @@
    "t2": 244.71,
    "t3": 273.207,
    "t4": 325.4184,
-   "stop_pct": -7.3,
-   "position": "구간 안",
-   "t1_pct": 18.2,
+   "stop_pct": -5.8,
+   "position": "구간 아래",
+   "t1_pct": 20.1,
    "signals": [
     "RSI 상승 다이버전스"
    ],
@@ -78,46 +78,37 @@
     "n": 801
    },
    "earnings_date": "2027-03-11",
-   "earnings_days": 72,
+   "earnings_days": 71,
    "earnings_soon": false
   }
  ],
  "watch": [
   {
-   "ticker": "INTU",
-   "name": "Intuit Inc.",
+   "ticker": "QCOM",
+   "name": "QUALCOMM Incorporated",
    "tf": "1d",
    "tf_label": "일봉",
-   "price": 277.85,
-   "buy_high": 276.3843,
-   "distance_pct": 0.5
-  },
-  {
-   "ticker": "CPRT",
-   "name": "Copart, Inc.",
-   "tf": "1w",
-   "tf_label": "주봉",
-   "price": 34.09,
-   "buy_high": 33.8616,
-   "distance_pct": 0.7
+   "price": 160.38,
+   "buy_high": 149.3033,
+   "distance_pct": 7.4
   },
   {
    "ticker": "QCOM",
    "name": "QUALCOMM Incorporated",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 163.08,
+   "price": 160.38,
    "buy_high": 157.0955,
-   "distance_pct": 3.8
+   "distance_pct": 2.1
   },
   {
    "ticker": "AMAT",
    "name": "Applied Materials, Inc.",
    "tf": "1w",
    "tf_label": "주봉",
-   "price": 298.04,
+   "price": 291.13,
    "buy_high": 253.9125,
-   "distance_pct": 17.4
+   "distance_pct": 14.7
   }
  ],
  "summary": {
@@ -128,9 +119,9 @@
   "open": 12,
   "hit_rate": 38.0,
   "decided": 108,
-  "avg_ret": -3.7,
-  "avg_excess": -0.77,
-  "finished": 80,
+  "avg_ret": -3.15,
+  "avg_excess": -0.15,
+  "finished": 81,
   "by_tf": {
    "1d": {
     "total": 103,
@@ -161,10 +152,10 @@
   },
   "baseline": {
    "total": 444,
-   "decided": 398,
-   "hit": 110,
+   "decided": 399,
+   "hit": 111,
    "stop": 288,
-   "hit_rate": 27.6
+   "hit_rate": 27.8
   },
   "baseline_matched": {
    "decided": 279,
@@ -230,5 +221,5 @@
    }
   }
  },
- "elapsed_sec": 16.3
+ "elapsed_sec": 14.8
 }
