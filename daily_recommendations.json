@@ -1,7 +1,7 @@
 {
-  "date": "2026-12-30",
-  "market_date": "2026-12-30",
-  "updated_at": "2026-12-31 02:37:35",
+  "date": "2026-12-31",
+  "market_date": "2026-12-31",
+  "updated_at": "2027-01-01 02:38:05",
   "recommendations": [],
   "scan_diagnostics": {
     "scanned": 82,
@@ -9,52 +9,51 @@
     "qualified": 0,
     "near_miss": [
       {
+        "ticker": "TXN",
+        "name": "텍사스 인스트루먼트",
+        "total_score": 73,
+        "risk_reward_ratio": 0.69,
+        "blockers": [
+          "손익비 0.69/1.20"
+        ]
+      },
+      {
         "ticker": "TSM",
         "name": "TSMC",
         "total_score": 53,
-        "risk_reward_ratio": 0.58,
+        "risk_reward_ratio": 0.74,
         "blockers": [
           "점수 53/68",
-          "손익비 0.58/1.20"
+          "손익비 0.74/1.20"
         ]
       },
       {
-        "ticker": "TXN",
-        "name": "텍사스 인스트루먼트",
+        "ticker": "CRM",
+        "name": "세일즈포스",
+        "total_score": 51,
+        "risk_reward_ratio": 0.88,
+        "blockers": [
+          "점수 51/68",
+          "손익비 0.88/1.20"
+        ]
+      },
+      {
+        "ticker": "ISRG",
+        "name": "인튜이티브 서지컬",
+        "total_score": 51,
+        "risk_reward_ratio": 0.93,
+        "blockers": [
+          "점수 51/68",
+          "손익비 0.93/1.20"
+        ]
+      },
+      {
+        "ticker": "META",
+        "name": "메타 플랫폼스",
         "total_score": 50,
-        "risk_reward_ratio": 0.66,
+        "risk_reward_ratio": 1.31,
         "blockers": [
-          "점수 50/68",
-          "손익비 0.66/1.20"
-        ]
-      },
-      {
-        "ticker": "AAPL",
-        "name": "애플",
-        "total_score": 48,
-        "risk_reward_ratio": 1.29,
-        "blockers": [
-          "점수 48/68"
-        ]
-      },
-      {
-        "ticker": "ABNB",
-        "name": "에어비앤비",
-        "total_score": 48,
-        "risk_reward_ratio": 0.99,
-        "blockers": [
-          "점수 48/68",
-          "손익비 0.99/1.20"
-        ]
-      },
-      {
-        "ticker": "BE",
-        "name": "블룸 에너지",
-        "total_score": 48,
-        "risk_reward_ratio": 0.79,
-        "blockers": [
-          "점수 48/68",
-          "손익비 0.79/1.20"
+          "점수 50/68"
         ]
       }
     ]
